@@ -1,27 +1,11 @@
 ﻿import { store } from './state.js';
-
-const BACKDROPS = {
-  storm: [
-    'https://images.unsplash.com/photo-1509803874385-db7c23652552?auto=format&fit=crop&w=1920&q=80',
-    'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=1920&q=80'
-  ],
-  rain: [
-    'https://images.unsplash.com/photo-1519692933481-e162a57d6721?auto=format&fit=crop&w=1920&q=80'
-  ],
-  clear: [
-    'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=80'
-  ],
-  clouds: [
-    'https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1920&q=80'
-  ]
-};
+import { AudioEngine } from './engines/audioEngine.js';
+import { BackgroundEngine } from './engines/backgroundEngine.js';
 
 class AtmosCore {
   constructor() {
-    this.bgIndex = 0;
-    this.audioCtx = null;
-    this.musicGain = null;
-    this.musicTimer = null;
+    this.audio = new AudioEngine();
+    this.background = new BackgroundEngine({ intervalMs: 2000 });
     this.deferredInstall = null;
     this.dismissedAlert = '';
     this.radarMap = null;
@@ -31,26 +15,13 @@ class AtmosCore {
     this.radarTimer = null;
     this.activeLayer = 'radar';
     this.pendingAvatar = '';
+    this.toastTimer = null;
   }
 
-  themeFromCode(code = 0) {
-    if ([95, 96, 99].includes(code)) return 'storm';
-    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return 'rain';
-    if ([1, 2, 3, 45, 48].includes(code)) return 'clouds';
-    return 'clear';
-  }
-
-  applyBackdrop(theme = 'storm', step = 0) {
-    const shell = document.getElementById('app-shell');
-    if (shell) shell.dataset.weatherTheme = theme;
-    const list = BACKDROPS[theme] || BACKDROPS.storm;
-    this.bgIndex = (this.bgIndex + step + list.length) % list.length;
-    const url = list[this.bgIndex];
-    const p = document.querySelector('.bg-image--primary');
-    const s = document.querySelector('.bg-image--secondary');
-    if (s) { s.style.backgroundImage = `url("${url}")`; s.style.opacity = '1'; }
-    if (p) { p.style.backgroundImage = `url("${url}")`; p.style.opacity = '1'; }
-    return { theme, index: this.bgIndex + 1 };
+  getActiveTheme() {
+    const city = store.getActiveCity();
+    const code = store.state.liveData[city?.id]?.current?.weatherCode ?? 95;
+    return this.background.themeFromCode(code);
   }
 
   toast(msg) {
@@ -61,7 +32,7 @@ class AtmosCore {
       el.className = 'glass-pill';
       Object.assign(el.style, {
         position: 'fixed', top: '20px', left: '50%', transform: 'translate(-50%,-8px)',
-        zIndex: '130', padding: '8px 16px', fontSize: '12.5px', opacity: '0',
+        zIndex: '10000', padding: '8px 16px', fontSize: '12.5px', opacity: '0',
         pointerEvents: 'none', transition: 'opacity .25s ease, transform .25s ease'
       });
       document.body.appendChild(el);
@@ -76,45 +47,9 @@ class AtmosCore {
     const audio = store.state.preferences.audio;
     const next = !(audio.masterOn && audio.musicOn);
     store.updateAudioPrefs({ masterOn: true, musicOn: next });
-    if (next) {
-      this.startAmbientSynth();
-      this.toast('Ambient soundscape ON');
-    } else {
-      this.stopAmbientSynth();
-      this.toast('Ambient soundscape OFF');
-    }
+    this.audio.setMusicEnabled(next);
+    this.toast(next ? 'Soulful Violin & Strings ON' : 'Violin & Strings OFF');
     this.renderTopBar();
-  }
-
-  startAmbientSynth() {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!this.audioCtx) this.audioCtx = new Ctx();
-      if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
-      this.stopAmbientSynth();
-      this.musicGain = this.audioCtx.createGain();
-      this.musicGain.gain.value = 0.04;
-      this.musicGain.connect(this.audioCtx.destination);
-      const notes = [220, 277.18, 329.63, 440];
-      let idx = 0;
-      const playNote = () => {
-        if (!this.audioCtx || !this.musicGain) return;
-        const osc = this.audioCtx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.value = notes[idx++ % notes.length];
-        osc.connect(this.musicGain);
-        osc.start();
-        osc.stop(this.audioCtx.currentTime + 1.4);
-      };
-      playNote();
-      this.musicTimer = setInterval(playNote, 2200);
-    } catch {}
-  }
-
-  stopAmbientSynth() {
-    clearInterval(this.musicTimer);
-    this.musicTimer = null;
   }
 
   speakBriefing() {
@@ -341,12 +276,20 @@ class AtmosCore {
     const el = document.getElementById('settings-content');
     if (!el) return;
     const units = store.state.preferences.units || 'C';
+    const paused = this.background.paused;
     el.innerHTML = `
       <div class="glass-card">
         <h3>Temperature Units</h3>
         <div style="display:flex;gap:8px;margin-top:12px">
           <button type="button" class="glass-pill chip-btn ${units === 'C' ? 'is-active' : ''}" data-unit="C">Celsius (°C)</button>
           <button type="button" class="glass-pill chip-btn ${units === 'F' ? 'is-active' : ''}" data-unit="F">Fahrenheit (°F)</button>
+        </div>
+      </div>
+      <div class="glass-card">
+        <h3>Backdrop Rotation (2s / 520 HD)</h3>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button type="button" class="glass-pill chip-btn ${!paused ? 'is-active' : ''}" data-bg-rot="play">Auto 2s</button>
+          <button type="button" class="glass-pill chip-btn ${paused ? 'is-active' : ''}" data-bg-rot="pause">Pause</button>
         </div>
       </div>
       <div class="glass-card">
@@ -390,7 +333,7 @@ class AtmosCore {
     const d = store.state.liveData[city?.id] || {};
     const cur = d.current || { temperature: 20, humidity: 60, windSpeed: 12, weatherCode: 95, condition: 'Thunderstorm', headline: 'Storm with Heavy Rain', precipProb: 40, tempMax: 24, tempMin: 15 };
     const unit = store.state.preferences.units || 'C';
-    this.applyBackdrop(this.themeFromCode(cur.weatherCode), 0);
+    this.background.applyBackdrop(this.background.themeFromCode(cur.weatherCode), 0);
 
     const headline = document.getElementById('hero-headline');
     const summary = document.getElementById('hero-summary');
@@ -451,8 +394,7 @@ class AtmosCore {
 
   bindEvents() {
     const pop = document.getElementById('mobile-tools-popover');
-    const actions = document.querySelector('.topbar-actions');
-    if (pop && actions && !pop.dataset.ready) {
+    if (pop && !pop.dataset.ready) {
       ['btn-add-city', 'btn-alerts', 'btn-music', 'btn-voice', 'btn-next-bg', 'btn-share-card', 'btn-install-app'].forEach((id) => {
         const src = document.getElementById(id);
         if (!src) return;
@@ -467,13 +409,21 @@ class AtmosCore {
 
     document.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('.nav-btn[data-tab]');
-      if (tabBtn) { this.switchTab(tabBtn.dataset.tab); return; }
+      if (tabBtn) { this.audio.playClick(); this.switchTab(tabBtn.dataset.tab); return; }
       const removeBtn = e.target.closest('[data-remove-city]');
       if (removeBtn) { e.stopPropagation(); store.removeCity(removeBtn.dataset.removeCity); this.renderAll(); return; }
       const cityTile = e.target.closest('[data-select-city]');
       if (cityTile) { store.setActiveCity(cityTile.dataset.selectCity); document.getElementById('locations-drawer-backdrop').hidden = true; this.renderAll(); return; }
       const unitBtn = e.target.closest('[data-unit]');
       if (unitBtn) { store.state.preferences.units = unitBtn.dataset.unit; store.persist(); store.refreshAllWeather().then(() => this.renderAll()); return; }
+      const rotBtn = e.target.closest('[data-bg-rot]');
+      if (rotBtn) {
+        const pause = rotBtn.dataset.bgRot === 'pause';
+        this.background.setPaused(pause);
+        this.toast(pause ? 'Backdrop auto-rotation paused' : 'Backdrop auto-rotation active (2s)');
+        this.renderSettingsTab();
+        return;
+      }
       const langBtn = e.target.closest('[data-lang]');
       if (langBtn) { store.updateAudioPrefs({ voiceLang: langBtn.dataset.lang }); this.toast(`Voice: ${langBtn.dataset.lang}`); return; }
       const layerBtn = e.target.closest('[data-layer]');
@@ -481,24 +431,30 @@ class AtmosCore {
       const btn = e.target.closest('button');
       if (!btn) return;
       switch (btn.id) {
-        case 'btn-gps-location': this.detectGps(); break;
+        case 'btn-gps-location': this.audio.playClick(); this.detectGps(); break;
         case 'btn-install-app':
+          this.audio.playClick();
           if (this.deferredInstall) { this.deferredInstall.prompt(); this.deferredInstall = null; }
           else this.toast('Browser Menu → Install / Add to Home Screen');
           break;
-        case 'btn-next-bg': { const info = this.applyBackdrop(this.themeFromCode(store.state.liveData[store.getActiveCity()?.id]?.current?.weatherCode ?? 95), 1); this.toast(`Backdrop: ${info.theme} #${info.index}`); break; }
-        case 'btn-add-city': this.openModal('addCity'); break;
-        case 'btn-search': this.openModal('search'); break;
+        case 'btn-next-bg': {
+          this.audio.playClick();
+          const info = this.background.applyBackdrop(this.getActiveTheme(), 1);
+          this.toast(`Backdrop: ${info.theme} #${info.index}/${info.total}`);
+          break;
+        }
+        case 'btn-add-city': this.audio.playClick(); this.openModal('addCity'); break;
+        case 'btn-search': this.audio.playClick(); this.openModal('search'); break;
         case 'btn-alerts':
-        case 'severe-alert-details': this.openModal('alerts'); break;
+        case 'severe-alert-details': this.audio.playClick(); this.openModal('alerts'); break;
         case 'severe-alert-dismiss': this.dismissedAlert = document.getElementById('severe-alert-text')?.textContent || ''; this.renderTopBar(); break;
         case 'btn-music': this.toggleMusic(); break;
-        case 'btn-voice': this.speakBriefing(); break;
-        case 'btn-share-card': this.shareCard(store.getActiveCity()?.id); break;
-        case 'top-avatar-btn': this.openModal('profile'); break;
+        case 'btn-voice': this.audio.playClick(); this.speakBriefing(); break;
+        case 'btn-share-card': this.audio.playClick(); this.shareCard(store.getActiveCity()?.id); break;
+        case 'top-avatar-btn': this.audio.playClick(); this.openModal('profile'); break;
         case 'btn-more-tools': if (pop) pop.hidden = !pop.hidden; break;
         case 'btn-toggle-drawer':
-        case 'drawer-add-btn': this.openDrawer(); break;
+        case 'drawer-add-btn': this.audio.playClick(); this.openDrawer(); break;
         case 'btn-close-drawer': document.getElementById('locations-drawer-backdrop').hidden = true; break;
         case 'drawer-gps-btn': document.getElementById('locations-drawer-backdrop').hidden = true; this.detectGps(); break;
         case 'radar-play-btn':
@@ -526,6 +482,7 @@ class AtmosCore {
   async boot() {
     this.bindEvents();
     this.renderAll();
+    this.background.startAutoRotate(() => this.getActiveTheme());
     requestAnimationFrame(() => document.getElementById('app-shell')?.classList.add('is-entered'));
     await store.refreshAllWeather().catch(() => {});
     this.renderAll();
