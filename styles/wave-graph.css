@@ -1,85 +1,12 @@
-.wave-section {
-  margin-top: 28px;
-  user-select: none;
-}
-
-.wave-temps-row,
-.wave-days-row {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  align-items: center;
-  text-align: center;
-}
-
-.wave-temp-item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 20px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: transform 0.25s ease, color 0.25s ease;
-}
-
-.wave-temp-item.is-active {
-  font-size: 28px;
-  font-weight: 700;
-  color: #fff;
-  transform: translateY(-2px);
-}
-
-.wave-canvas-wrap {
-  position: relative;
-  width: 100%;
-  height: 128px;
-  margin: 4px 0 6px;
-}
-
-.wave-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.wave-area {
-  fill: url(#waveAreaGrad);
-  opacity: 0.9;
-  transition: opacity 0.35s ease;
-}
-
-.wave-line {
-  fill: none;
-  stroke: url(#waveStrokeGrad);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
-.wave-beam {
-  stroke: rgba(255, 255, 255, 0.45);
-  stroke-width: 1.2;
-  transition: x1 0.45s cubic-bezier(0.22, 1, 0.36, 1), x2 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.wave-node-halo {
-  fill: url(#nodeGlowGrad);
-  transition: cx 0.45s cubic-bezier(0.22, 1, 0.36, 1), cy 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.wave-node-core {
-  fill: #ffffff;
-  transition: cx 0.45s cubic-bezier(0.22, 1, 0.36, 1), cy 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.wave-day-btn {
-  font-size: 13.5px;
-  color: var(--text-muted);
-  padding: 6px 0;
-  transition: color 0.25s ease;
-}
-
-.wave-day-btn.is-active {
-  color: #fff;
-  font-weight: 700;
-}
+﻿.wave-temps-row, .wave-days-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; text-align: center; font-family: var(--font-mono); font-size: 12px; }
+.wave-temps-row { margin-bottom: 8px; font-weight: 700; }
+.wave-days-row { margin-top: 8px; color: var(--text-muted); }
+.wave-canvas-wrap { position: relative; width: 100%; height: 150px; }
+.wave-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.wave-area { fill: url(#waveAreaGrad); }
+.wave-line { fill: none; stroke: url(#waveStrokeGrad); stroke-width: 3; stroke-linecap: round; }
+.wave-beam { stroke: rgba(255,255,255,0.45); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.wave-node-halo { fill: url(#nodeGlowGrad); }
+.wave-node-core { fill: #ffffff; }
+.wave-tip-orb { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #67e8f9; box-shadow: 0 0 18px #67e8f9; opacity: 0; pointer-events: none; }
+.wave-tip-orb.is-drawing { opacity: 1; }
