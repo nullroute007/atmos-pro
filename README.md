@@ -5,10 +5,10 @@
 
   **A 60fps frosted-glass atmospheric web application featuring a 3D Canvas particle intro, procedural Web Audio soundscapes, neural voice weather briefings, live precipitation radar, and 50+ meteorological tools.**
 
-  [![Live Demo](https://shields.iobadge/Live_Demo-Online-00e5ff?style=for-the-badge)](https://nullroute007.github.io/atmos-pro/)
-  [![License: MIT](https://shields.iobadge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
-  [![Zero Dependencies](https://shields.iobadge/Architecture-Zero_Dependencies-38bdf8?style=for-the-badge)](#system-architecture)
-  [![PWA Ready](https://shields.iobadge/PWA-Offline_Ready-a855f7?style=for-the-badge)](https://nullroute007.github.io/atmos-pro/)
+  [![Live Demo](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](https://nullroute007.github.io/atmos-pro/)
+  [![License: MIT](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](LICENSE)
+  [![Zero Dependencies](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](#system-architecture)
+  [![PWA Ready](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](https://nullroute007.github.io/atmos-pro/)
 </div>
 
 ---
