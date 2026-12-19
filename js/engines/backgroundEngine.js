@@ -33,7 +33,7 @@ export const ATMOS_BACKDROP_CATALOG = Array.from({ length: 520 }, (_, i) => {
 });
 
 export class BackgroundEngine {
-  constructor({ intervalMs = 2000 } = {}) {
+  constructor({ intervalMs = 60000 } = {}) {
     this.catalog = ATMOS_BACKDROP_CATALOG;
     this.index = 0;
     this.intervalMs = intervalMs;
@@ -111,3 +111,4 @@ export class BackgroundEngine {
     this.paused = Boolean(paused);
   }
 }
+
