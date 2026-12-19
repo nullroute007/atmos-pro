@@ -1,0 +1,182 @@
+import { store } from '../state.js';
+
+export const DEFAULT_AVATAR_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#1b2a32"/>
+      <circle cx="32" cy="24" r="11" fill="#e2e8f0"/>
+      <path d="M12 56c3.5-11 13-17 20-17s16.5 6 20 17" fill="#e2e8f0"/>
+    </svg>`
+  );
+
+const AVATAR_SVG_MARKUP = `
+  <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">
+    <rect width="64" height="64" fill="#1b2a32" />
+    <circle cx="32" cy="24" r="11" fill="#e2e8f0" />
+    <path d="M12 56c3.5-11 13-17 20-17s16.5 6 20 17" fill="#e2e8f0" />
+  </svg>
+`;
+
+export class TopBar {
+  constructor({
+    onSelectSound,
+    onOpenModal,
+    onVoiceBriefing,
+    onNextBackdrop,
+    onToggleMusic
+  } = {}) {
+    this.onSelectSound = onSelectSound;
+    this.onOpenModal = onOpenModal;
+    this.onVoiceBriefing = onVoiceBriefing;
+    this.onNextBackdrop = onNextBackdrop;
+    this.onToggleMusic = onToggleMusic;
+
+    this.nextBgBtn = document.getElementById('btn-next-bg');
+    this.addCityBtn = document.getElementById('btn-add-city');
+    this.searchBtn = document.getElementById('btn-search');
+    this.alertsBtn = document.getElementById('btn-alerts');
+    this.alertsBadge = document.getElementById('alerts-badge');
+    this.voiceBtn = document.getElementById('btn-voice');
+    this.musicBtn = null;
+    this.profileBtn = document.getElementById('top-avatar-btn') || document.getElementById('btn-profile');
+    this.toastTimer = null;
+  }
+
+  init() {
+    const actionsEl = document.querySelector('.topbar-actions');
+    if (actionsEl && this.voiceBtn && !document.getElementById('btn-music')) {
+      const btn = document.createElement('button');
+      btn.id = 'btn-music';
+      btn.className = 'icon-circle glass-pill';
+      btn.type = 'button';
+      btn.title = 'Toggle Ambient Music';
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+      actionsEl.insertBefore(btn, this.voiceBtn);
+      this.musicBtn = btn;
+    } else {
+      this.musicBtn = document.getElementById('btn-music');
+    }
+
+    this.musicBtn?.addEventListener('click', () => {
+      this.onToggleMusic?.();
+      this.onSelectSound?.();
+    });
+
+    this.nextBgBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      const info = this.onNextBackdrop?.();
+      const label = info?.theme ? `${info.theme} #${info.index}` : 'Backdrop updated';
+      this.showToast(`Backdrop: ${label}`);
+    });
+
+    this.addCityBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onOpenModal?.('addCity');
+    });
+
+    this.searchBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onOpenModal?.('search');
+    });
+
+    this.alertsBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onOpenModal?.('alerts');
+    });
+
+    this.voiceBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onVoiceBriefing?.();
+    });
+
+    this.profileBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onOpenModal?.('profile');
+    });
+
+    this.render(store.state);
+  }
+
+  showToast(message) {
+    let toast = document.getElementById('atmos-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'atmos-toast';
+      toast.className = 'glass-pill';
+      Object.assign(toast.style, {
+        position: 'fixed',
+        top: '22px',
+        left: '50%',
+        transform: 'translate(-50%, -10px)',
+        zIndex: '90',
+        padding: '8px 16px',
+        borderRadius: '999px',
+        fontSize: '12.5px',
+        color: '#ffffff',
+        opacity: '0',
+        pointerEvents: 'none',
+        transition: 'opacity 0.25s ease, transform 0.25s ease'
+      });
+      document.body.appendChild(toast);
+    }
+
+    toast.textContent = message;
+    requestAnimationFrame(() => {
+      toast.style.opacity = '1';
+      toast.style.transform = 'translate(-50%, 0)';
+    });
+
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translate(-50%, -10px)';
+    }, 2200);
+  }
+
+  setVoiceSpeaking(isSpeaking) {
+    this.voiceBtn?.classList.toggle('is-active', Boolean(isSpeaking));
+  }
+
+  renderAvatar(avatarSrc) {
+    if (!this.profileBtn) return;
+    const hasCustomPhoto =
+      typeof avatarSrc === 'string' &&
+      (avatarSrc.startsWith('data:image/') || /^https?:\/\//i.test(avatarSrc));
+
+    if (!hasCustomPhoto) {
+      this.profileBtn.innerHTML = AVATAR_SVG_MARKUP;
+      return;
+    }
+
+    let img = this.profileBtn.querySelector('img');
+    if (!img) {
+      img = document.createElement('img');
+      img.alt = 'User Avatar';
+      this.profileBtn.innerHTML = '';
+      this.profileBtn.appendChild(img);
+    }
+
+    img.onerror = () => {
+      if (this.profileBtn) this.profileBtn.innerHTML = AVATAR_SVG_MARKUP;
+    };
+    img.src = avatarSrc;
+  }
+
+  render(state = store.state) {
+    const city = store.getActiveCity();
+    const alertCount = state.liveData[city?.id]?.alerts?.length || 0;
+
+    if (this.alertsBadge) {
+      this.alertsBadge.hidden = alertCount === 0;
+      this.alertsBadge.textContent = String(alertCount);
+    }
+
+    this.renderAvatar(state.profile?.avatar);
+
+    const audio = state.preferences?.audio || {};
+    const musicActive = Boolean(audio.masterOn && (audio.musicOn ?? true));
+    this.musicBtn?.classList.toggle('is-active', musicActive);
+    this.musicBtn?.style.setProperty('opacity', musicActive ? '1' : '0.55');
+  }
+}
