@@ -50,3 +50,23 @@
   .sidebar-header, .sidebar-footer { display: none; }
   .sidebar-nav { width: 100%; flex-direction: row; align-items: center; justify-content: space-around; gap: 4px; }
 }
+
+/* ATMOS_TEMP_LAYOUT_V1 */
+@media (max-width: 768px) {
+  .hero-temp-readout,
+  .featured-temp {
+    font-size: clamp(3.5rem, 11vw, 5.2rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .city-tile-temp {
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: #ffffff;
+  }
+}

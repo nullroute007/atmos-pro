@@ -75,3 +75,25 @@
   .nav-btn { width: 42px; height: 42px; min-width: 42px; }
   .mobile-tools-popover .icon-circle, .mobile-tools-popover .glass-pill { width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; flex-shrink: 0; }
 }
+
+/* ATMOS_TEMP_DISPLAY_V1 */
+.hero-temp-readout,
+.featured-temp {
+  font-family: var(--font-mono);
+  font-size: clamp(3.5rem, 6vw, 5.2rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+}
+
+.city-tile-temp {
+  font-family: var(--font-mono);
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+}
