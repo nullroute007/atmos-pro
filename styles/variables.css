@@ -1,0 +1,32 @@
+:root {
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Glassmorphism Tokens (User-adjustable via Settings) */
+  --glass-blur: 20px;
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-bg-strong: rgba(255, 255, 255, 0.14);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+
+  /* Text Hierarchy */
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.78);
+  --text-muted: rgba(255, 255, 255, 0.56);
+
+  /* Radii */
+  --radius-shell: 30px;
+  --radius-card: 22px;
+  --radius-pill: 999px;
+
+  /* Atmospheric Vignette */
+  --vignette-color: rgba(10, 18, 22, 0.42);
+
+  /* Z-Index Stack */
+  --z-bg: 0;
+  --z-workspace: 2;
+  --z-sidebar: 10;
+  --z-modal: 50;
+  --z-intro: 100;
+}

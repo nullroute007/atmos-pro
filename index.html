@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATMOS PRO — Weather &amp; Air Quality Dashboard</title>
+
+  <!-- Primary SEO & PWA Meta -->
+  <meta name="description" content="ATMOS PRO — Live glassmorphism weather dashboard, 14-day forecasts, interactive radar, AQI lab, and ambient soundscape." />
+  <meta name="theme-color" content="#0d161b" />
+  <link rel="canonical" href="https://atmosweatherweb.vercel.app/" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://atmosweatherweb.vercel.app/" />
+  <meta property="og:title" content="ATMOS PRO — Weather &amp; Air Quality Dashboard" />
+  <meta property="og:description" content="Glassmorphism weather forecast, interactive radar, air quality lab, and ambient soundscape." />
+  <meta property="og:image" content="https://atmosweatherweb.vercel.app/assets/seo/og-preview.jpg" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://atmosweatherweb.vercel.app/" />
+  <meta name="twitter:title" content="ATMOS PRO — Weather &amp; Air Quality Dashboard" />
+  <meta name="twitter:description" content="Glassmorphism weather forecast, interactive radar, air quality lab, and ambient soundscape." />
+  <meta name="twitter:image" content="https://atmosweatherweb.vercel.app/assets/seo/og-preview.jpg" />
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json" src="./schema.json"></script>
+
+  <!-- Inline SVG Favicon -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='30%25' cy='25%25' r='75%25'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='55%25' stop-color='%230f3d4c'/%3E%3Cstop offset='100%25' stop-color='%23071117'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23bg)'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2367e8f9' stroke-width='2'/%3E%3Cpath d='M22 41h21a7 7 0 0 0 .8-13.95A9.5 9.5 0 0 0 25.4 24.5 6.2 6.2 0 0 0 22 41z' fill='%23ffffff'/%3E%3C/svg%3E"
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="styles/variables.css" />
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/layout.css" />
+  <link rel="stylesheet" href="styles/components.css" />
+  <link rel="stylesheet" href="styles/intro.css" />
+  <link rel="stylesheet" href="styles/wave-graph.css" />
+  <link rel="stylesheet" href="styles/modals.css" />
+</head>
+<body>
+  <!-- 5.0-Second 3D Canvas & Glass-Orb Intro Overlay -->
+  <div id="intro-overlay" class="intro-overlay" aria-hidden="false">
+    <canvas id="intro-3d-canvas" class="intro-3d-canvas" aria-hidden="true"></canvas>
+    <div class="intro-aurora-sweep"></div>
+    <div class="intro-lightning-flash"></div>
+
+    <div class="intro-center-mark">
+      <div class="intro-emblem glass-pill" aria-hidden="true">
+        <img src="assets/icons/brand-globe.svg" alt="" width="44" height="44" />
+      </div>
+      <span class="intro-brand">ATMOS PRO</span>
+      <button id="intro-sound-btn" class="glass-pill intro-sound-btn" type="button">
+        Enter with Sound
+      </button>
+    </div>
+
+    <button id="intro-skip-btn" class="glass-pill intro-skip-btn" type="button">
+      Skip Intro
+    </button>
+  </div>
+
+  <!-- Main Rounded Dashboard Frame -->
+  <div id="app-shell" class="app-shell" data-weather-theme="storm">
+    <div class="bg-layer" aria-hidden="true">
+      <div class="bg-image bg-image--primary"></div>
+      <div class="bg-image bg-image--secondary"></div>
+      <div class="bg-vignette"></div>
+      <div class="bg-lightning-overlay"></div>
+    </div>
+
+    <!-- Left Vertical Frosted-Glass Sidebar -->
+    <aside class="sidebar glass-dock" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <button id="brand-logo-btn" class="brand-logo" type="button" title="Replay 5s 3D Intro">
+          <img src="assets/icons/brand-globe.svg" alt="ATMOS PRO" width="36" height="36" />
+        </button>
+        <div class="user-greeting">
+          <span id="sidebar-greeting-label" class="greeting-label">Good Morning,</span>
+          <strong id="sidebar-user-name" class="greeting-name">Sidhu</strong>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist">
+        <button class="nav-btn is-active" data-tab="dashboard" role="tab" aria-selected="true" title="Dashboard (Grid)">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+              <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+              <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+              <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+            </svg>
+          </span>
+        </button>
+
+        <button class="nav-btn" data-tab="radar" role="tab" aria-selected="false" title="Interactive Radar Map (M)">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="8.5" />
+              <polygon points="15.5,8.5 13.4,13.4 8.5,15.5 10.6,10.6" />
+            </svg>
+          </span>
+        </button>
+
+        <button class="nav-btn" data-tab="aqi" role="tab" aria-selected="false" title="Air Quality &amp; Wind Lab">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 8h11a3 3 0 1 0-3-3" />
+              <path d="M3 13h15a2.5 2.5 0 1 1-2.5 2.5" />
+              <path d="M3 18h9" />
+            </svg>
+          </span>
+        </button>
+
+        <button class="nav-btn" data-tab="extended" role="tab" aria-selected="false" title="14-Day Forecast &amp; Astronomy">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+              <path d="M3.5 9.5h17M8 3v4M16 3v4" />
+            </svg>
+          </span>
+        </button>
+
+        <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false" title="Settings &amp; Audio Mixer">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="fullscreen-btn" class="nav-btn" type="button" title="Fullscreen Focus Mode (F)">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-actions">
+          <button id="btn-next-bg" class="icon-circle glass-pill" type="button" title="Next Backdrop (Rotates every 4 min)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <rect x="3" y="5" width="18" height="14" rx="2.5" />
+              <circle cx="8.5" cy="10" r="1.5" />
+              <path d="m21 15-5-5-6 6" />
+            </svg>
+          </button>
+          <button id="btn-add-city" class="icon-circle glass-pill" type="button" title="Add Favorite City">+</button>
+          <button id="btn-search" class="icon-circle glass-pill" type="button" title="Global Search (S)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </button>
+          <button id="btn-alerts" class="icon-circle glass-pill" type="button" title="Severe Weather Alerts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span id="alerts-badge" class="alert-badge" hidden>0</span>
+          </button>
+          <button id="btn-voice" class="icon-circle glass-pill" type="button" title="Voice Weather Briefing (V)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+            </svg>
+          </button>
+          <button id="top-avatar-btn" class="avatar-circle" type="button" title="Edit Profile &amp; Greeting" aria-label="Edit Profile">
+            <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">
+              <rect width="64" height="64" fill="#1b2a32" />
+              <circle cx="32" cy="24" r="11" fill="#e2e8f0" />
+              <path d="M12 56c3.5-11 13-17 20-17s16.5 6 20 17" fill="#e2e8f0" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section id="tab-dashboard" class="tab-panel is-active" aria-label="Weather Dashboard">
+        <div class="dashboard-grid">
+          <div class="hero-column">
+            <div class="hero-top">
+              <div class="hero-meta-row">
+                <span class="pill-badge glass-pill">Weather Forecast</span>
+                <span id="hero-greeting" class="hero-greeting">Good Morning, Sidhu</span>
+              </div>
+              <h1 id="hero-headline" class="hero-headline">Storm<br />with Heavy Rain</h1>
+              <p id="hero-summary" class="hero-summary">
+                Partly cloudy with occasional rain showers. High around 50°F.
+                Wind from the east 11 to 21 mph. Rain chance is 40%, with
+                rainfall expected to be less than an inch.
+              </p>
+            </div>
+
+            <div class="wave-section" id="wave-section">
+              <div id="wave-temps-row" class="wave-temps-row"></div>
+              <div class="wave-canvas-wrap">
+                <svg id="wave-svg" class="wave-svg" viewBox="0 0 760 150" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="waveAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="rgba(255,255,255,0.28)" />
+                      <stop offset="100%" stop-color="rgba(255,255,255,0.0)" />
+                    </linearGradient>
+                    <linearGradient id="waveStrokeGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="rgba(255,255,255,0.25)" />
+                      <stop offset="50%" stop-color="rgba(255,255,255,0.95)" />
+                      <stop offset="100%" stop-color="rgba(255,255,255,0.25)" />
+                    </linearGradient>
+                    <radialGradient id="nodeGlowGrad">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+                      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.45" />
+                      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <path id="wave-area-path" class="wave-area" d="" />
+                  <path id="wave-line-path" class="wave-line" d="" />
+                  <line id="wave-vertical-beam" class="wave-beam" x1="0" y1="0" x2="0" y2="150" />
+                  <circle id="wave-node-halo" class="wave-node-halo" cx="0" cy="0" r="24" />
+                  <circle id="wave-node-core" class="wave-node-core" cx="0" cy="0" r="4.5" />
+                </svg>
+                <div id="wave-tip-orb" class="wave-tip-orb" aria-hidden="true"></div>
+              </div>
+              <div id="wave-days-row" class="wave-days-row"></div>
+            </div>
+          </div>
+
+          <aside class="cities-column" aria-label="Saved Cities">
+            <div id="featured-city-card" class="glass-card featured-card" draggable="true"></div>
+            <div id="saved-cities-list" class="saved-cities-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="tab-radar" class="tab-panel" aria-label="Interactive Radar Map">
+        <div class="panel-header">
+          <h2>Interactive Radar Map</h2>
+          <div class="panel-controls">
+            <button class="glass-pill chip-btn is-active" data-layer="radar">RainViewer Radar</button>
+            <button class="glass-pill chip-btn" data-layer="wind">Wind Overlay</button>
+            <button class="glass-pill chip-btn" data-layer="temp">Temp Heatmap</button>
+            <button id="radar-play-btn" class="glass-pill chip-btn">Play Loop</button>
+          </div>
+        </div>
+        <div id="radar-map" class="radar-map glass-card"></div>
+      </section>
+
+      <section id="tab-aqi" class="tab-panel" aria-label="Air Quality and Wind Lab">
+        <div class="panel-header">
+          <h2>Air Quality &amp; Wind Lab</h2>
+        </div>
+        <div id="aqi-grid" class="bento-grid"></div>
+      </section>
+
+      <section id="tab-extended" class="tab-panel" aria-label="14-Day Extended Forecast and Astronomy">
+        <div class="panel-header">
+          <h2>14-Day Forecast &amp; Astronomy</h2>
+        </div>
+        <div id="extended-content" class="extended-layout"></div>
+      </section>
+
+      <section id="tab-settings" class="tab-panel" aria-label="Settings and Audio Mixer">
+        <div class="panel-header">
+          <h2>Settings, Sound Mixer &amp; Customization</h2>
+        </div>
+        <div id="settings-content" class="settings-layout"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div id="modal-container" class="modal-card glass-card" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('ATMOS PRO: Service worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

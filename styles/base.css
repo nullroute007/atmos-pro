@@ -1,0 +1,124 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Sleek Glass Scrollbars (4px) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: #0b1114;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  padding: clamp(0px, 1.4vw, 20px);
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 1480px;
+  max-height: 900px;
+  border-radius: var(--radius-shell);
+  overflow: hidden;
+  display: flex;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #101a1e;
+}
+
+.app-shell:fullscreen,
+.app-shell:-webkit-full-screen {
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+}
+
+.bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-bg);
+  pointer-events: none;
+}
+
+.bg-image {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 35% 22%, #2a3e49 0%, #0d161b 75%);
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.03);
+  transition: opacity 1.2s ease, transform 14s ease-in-out;
+}
+
+.bg-image--primary {
+  opacity: 1;
+}
+
+.bg-image--secondary {
+  opacity: 0;
+}
+
+.bg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 78% 28%, rgba(255, 255, 255, 0.08), transparent 45%),
+    linear-gradient(90deg, rgba(8, 15, 18, 0.62) 0%, rgba(8, 15, 18, 0.25) 55%, rgba(8, 15, 18, 0.52) 100%),
+    linear-gradient(180deg, rgba(8, 15, 18, 0.35) 0%, transparent 30%, var(--vignette-color) 100%);
+}
+
+.bg-lightning-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 46% 52%, rgba(220, 240, 255, 0.65), transparent 55%);
+  opacity: 0;
+  pointer-events: none;
+}
