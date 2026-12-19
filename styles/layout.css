@@ -1,11 +1,6 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+﻿*, *::before, *::after { box-sizing: border-box; }
 
-html,
-body {
+html, body {
   margin: 0;
   padding: 0;
   min-height: 100dvh;
@@ -22,45 +17,31 @@ body {
   min-height: 100dvh;
   width: 100%;
   display: grid;
-  grid-template-columns: 86px minmax(0, 1fr);
+  grid-template-columns: 72px minmax(0, 1fr);
   overflow-x: hidden;
 }
 
-.bg-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.bg-image,
-.bg-vignette,
-.bg-lightning-overlay,
-.weather-particles-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.bg-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-image, .bg-vignette, .bg-lightning-overlay, .weather-particles-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
 }
 
 .sidebar {
   position: sticky;
   top: 0;
   height: 100dvh;
+  width: 72px;
   z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 10px;
+  padding: 16px 8px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
 
-.sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+.sidebar-nav { display: flex; flex-direction: column; gap: 10px; }
 
 .workspace {
   position: relative;
@@ -79,217 +60,46 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 10px;
   margin-bottom: 14px;
 }
+
+.mobile-brand-cluster,
+.mobile-tools-popover { display: none; }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr);
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 24px;
   align-items: start;
 }
 
-.hero-column,
-.cities-column {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
+.hero-column, .cities-column { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.tab-panel { display: none; }
+.tab-panel.is-active { display: block; }
 
-.tab-panel {
-  display: none;
-}
-
-.tab-panel.is-active {
-  display: block;
-}
-
-/* Mobile-first responsive layout (<= 768px) */
 @media (max-width: 768px) {
-  .app-shell {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-    overflow-x: hidden;
-  }
-
-  .workspace {
-    flex: 1 1 auto;
-    min-height: 100dvh;
-    padding: 12px 16px 96px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .topbar {
-    justify-content: stretch;
-    margin-bottom: 12px;
-  }
-
-  .topbar-actions {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .dashboard-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .sidebar {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    top: auto;
-    height: 60px;
-    flex-direction: row;
-    justify-content: space-around;
-    padding: 6px 10px;
-    border-radius: 999px;
-    z-index: 45;
-  }
-
-  .sidebar-header,
-  .sidebar-footer {
-    display: none;
-  }
-
-  .sidebar-nav {
-    width: 100%;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-around;
-    gap: 4px;
-  }
-}@media (max-width: 768px) {
-  .topbar {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 14px;
-    margin-bottom: 12px;
-    height: 56px;
-    flex-wrap: nowrap;
-  }
-
-  .mobile-brand-cluster {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  .mobile-brand-logo {
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
-    padding: 0;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  .mobile-brand-greeting {
-    font-size: 13px;
-    font-weight: 600;
-    color: #ffffff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-  }
-
-  .topbar-actions .icon-circle,
-  .topbar-actions .avatar-circle,
-  .topbar-actions .gps-pill-btn {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    padding: 0;
-    border-radius: 50%;
-    font-size: 13px;
-    flex-shrink: 0;
-  }
-
-  .gps-pill-btn span:last-child,
-  .install-pill-btn {
-    display: none;
-  }
-
-  #btn-more-tools {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    padding: 0;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .topbar-actions > :not(#btn-gps-location):not(#btn-search):not(#top-avatar-btn):not(#btn-more-tools) {
-    display: none;
-  }
-
-  .mobile-tools-popover {
-    position: fixed;
-    top: 66px;
-    right: 14px;
-    left: 14px;
-    z-index: 80;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 20px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    background: rgba(14, 24, 31, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-  }
-
-  .mobile-tools-popover[hidden] {
-    display: none;
-  }
-
-  .mobile-tools-popover .icon-circle,
-  .mobile-tools-popover .glass-pill {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    padding: 0;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
+  .app-shell { display: flex; flex-direction: column; min-height: 100dvh; overflow-x: hidden; }
+  .workspace { flex: 1 1 auto; min-height: 100dvh; padding: 10px 14px 88px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  .topbar { height: 48px; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: nowrap; }
+  .mobile-brand-cluster { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+  .mobile-brand-logo { width: 34px; height: 34px; min-width: 34px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+  .mobile-brand-greeting { font-size: 13px; font-weight: 600; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { gap: 6px; flex-shrink: 0; }
+  .gps-pill-btn span:last-child, .install-pill-btn,
+  .topbar-actions > :not(#btn-gps-location):not(#btn-search):not(#top-avatar-btn):not(#btn-more-tools) { display: none; }
+  #btn-more-tools { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; font-size: 15px; font-weight: 700; }
+  .mobile-tools-popover { position: fixed; top: 60px; left: 14px; right: 14px; z-index: 80; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 20px; overflow-x: auto; background: rgba(14, 24, 31, 0.9); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(18px); }
+  .mobile-tools-popover[hidden] { display: none; }
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sidebar { position: fixed; left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); top: auto; width: auto; height: 64px; flex-direction: row; justify-content: space-around; padding: 6px 10px; border-radius: 999px; z-index: 45; }
+  .sidebar-header, .sidebar-footer { display: none; }
+  .sidebar-nav { width: 100%; flex-direction: row; align-items: center; justify-content: space-around; gap: 4px; }
 }

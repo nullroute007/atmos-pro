@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -9,20 +9,6 @@
   <meta name="theme-color" content="#0d161b" />
   <link rel="canonical" href="https://atmosweatherweb.vercel.app/" />
   <link rel="manifest" href="./manifest.json" />
-
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://atmosweatherweb.vercel.app/" />
-  <meta property="og:title" content="ATMOS PRO — Weather &amp; Air Quality Dashboard" />
-  <meta property="og:description" content="Glassmorphism weather forecast, interactive radar, air quality lab, and ambient soundscape." />
-  <meta property="og:image" content="https://atmosweatherweb.vercel.app/assets/seo/og-preview.jpg" />
-
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:url" content="https://atmosweatherweb.vercel.app/" />
-  <meta name="twitter:title" content="ATMOS PRO — Weather &amp; Air Quality Dashboard" />
-  <meta name="twitter:description" content="Glassmorphism weather forecast, interactive radar, air quality lab, and ambient soundscape." />
-  <meta name="twitter:image" content="https://atmosweatherweb.vercel.app/assets/seo/og-preview.jpg" />
-
-  <script type="application/ld+json" src="./schema.json"></script>
 
   <link
     rel="icon"
@@ -36,11 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 
   <link rel="stylesheet" href="styles/variables.css" />
   <link rel="stylesheet" href="styles/base.css" />
@@ -49,35 +31,30 @@
   <link rel="stylesheet" href="styles/wave-graph.css" />
   <link rel="stylesheet" href="styles/modals.css" />
 
-  <!-- One-time Service Worker & Cache Reset for stale mobile bundles -->
   <script>
     (function () {
-      var RESET_KEY = 'atmos_sw_reset_v4_done';
+      var STORAGE_VER = 'atmos_pro_v5';
       try {
-        if (sessionStorage.getItem(RESET_KEY)) return;
-        sessionStorage.setItem(RESET_KEY, '1');
+        if (localStorage.getItem('atmos_ver') !== STORAGE_VER) {
+          localStorage.clear();
+          localStorage.setItem('atmos_ver', STORAGE_VER);
+        }
       } catch (_) {}
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {
-          regs.forEach(function (sw) {
-            sw.unregister().catch(function () {});
-          });
+          regs.forEach(function (sw) { sw.unregister().catch(function () {}); });
         }).catch(function () {});
       }
-
       if (window.caches && caches.keys) {
         caches.keys().then(function (keys) {
-          keys.forEach(function (k) {
-            if (/atmos/i.test(k)) caches.delete(k).catch(function () {});
-          });
+          keys.forEach(function (k) { caches.delete(k).catch(function () {}); });
         }).catch(function () {});
       }
     })();
   </script>
 </head>
 <body>
-  <!-- Main Rounded Dashboard Frame (Immediate 0ms Render) -->
   <div id="app-shell" class="app-shell is-entering" data-weather-theme="storm">
     <div class="bg-layer" aria-hidden="true">
       <div class="bg-image bg-image--primary"></div>
@@ -87,7 +64,6 @@
       <div class="bg-lightning-overlay"></div>
     </div>
 
-    <!-- Left Vertical Sidebar (Desktop) / Floating Bottom Dock (Mobile) -->
     <aside class="sidebar glass-dock" aria-label="Primary Navigation">
       <div class="sidebar-header">
         <button id="brand-logo-btn" class="brand-logo" type="button" title="Replay 1.5s Wave Reveal">
@@ -100,7 +76,7 @@
       </div>
 
       <nav class="sidebar-nav" role="tablist">
-        <button class="nav-btn is-active" data-tab="dashboard" role="tab" aria-selected="true" title="Dashboard (Grid)">
+        <button class="nav-btn is-active" data-tab="dashboard" role="tab" aria-selected="true" title="Dashboard">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
@@ -110,8 +86,7 @@
             </svg>
           </span>
         </button>
-
-        <button class="nav-btn" data-tab="radar" role="tab" aria-selected="false" title="Interactive Radar Map (M)">
+        <button class="nav-btn" data-tab="radar" role="tab" aria-selected="false" title="Radar Map">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <circle cx="12" cy="12" r="8.5" />
@@ -119,8 +94,7 @@
             </svg>
           </span>
         </button>
-
-        <button class="nav-btn" data-tab="aqi" role="tab" aria-selected="false" title="Air Quality &amp; Wind Lab">
+        <button class="nav-btn" data-tab="aqi" role="tab" aria-selected="false" title="Air Quality Lab">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M3 8h11a3 3 0 1 0-3-3" />
@@ -129,8 +103,7 @@
             </svg>
           </span>
         </button>
-
-        <button class="nav-btn" data-tab="extended" role="tab" aria-selected="false" title="14-Day Forecast &amp; Astronomy">
+        <button class="nav-btn" data-tab="extended" role="tab" aria-selected="false" title="14-Day Forecast">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
@@ -138,8 +111,7 @@
             </svg>
           </span>
         </button>
-
-        <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false" title="Settings &amp; Audio Mixer">
+        <button class="nav-btn" data-tab="settings" role="tab" aria-selected="false" title="Settings">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <circle cx="12" cy="12" r="3" />
@@ -150,7 +122,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <button id="fullscreen-btn" class="nav-btn" type="button" title="Fullscreen Focus Mode (F)">
+        <button id="fullscreen-btn" class="nav-btn" type="button" title="Fullscreen (F)">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
@@ -160,7 +132,6 @@
       </div>
     </aside>
 
-    <!-- Main Workspace -->
     <main class="workspace">
       <header class="topbar">
         <div id="mobile-brand-cluster" class="mobile-brand-cluster">
@@ -169,6 +140,7 @@
           </button>
           <span id="mobile-brand-greeting" class="mobile-brand-greeting">Good Afternoon, Sidhu</span>
         </div>
+
         <div class="topbar-actions">
           <button id="btn-gps-location" class="glass-pill gps-pill-btn" type="button" title="Detect current GPS location">
             <span>📍</span>
@@ -199,13 +171,13 @@
             </svg>
             <span id="alerts-badge" class="alert-badge" hidden>0</span>
           </button>
-          <button id="btn-voice" class="icon-circle glass-pill" type="button" title="Voice Weather Briefing (V)">
+          <button id="btn-voice" class="icon-circle glass-pill" type="button" title="Voice Briefing (V)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M11 5L6 9H3v6h3l5 4V5z" />
               <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
             </svg>
           </button>
-          <button id="top-avatar-btn" class="avatar-circle" type="button" title="Edit Profile &amp; Greeting" aria-label="Edit Profile">
+          <button id="top-avatar-btn" class="avatar-circle" type="button" title="Edit Profile" aria-label="Edit Profile">
             <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">
               <rect width="64" height="64" fill="#1b2a32" />
               <circle cx="32" cy="24" r="11" fill="#e2e8f0" />
@@ -213,7 +185,8 @@
             </svg>
           </button>
         </div>
-              <div id="mobile-tools-popover" class="mobile-tools-popover" hidden aria-label="Quick Weather Tools"></div>
+
+        <div id="mobile-tools-popover" class="mobile-tools-popover" hidden aria-label="Quick Weather Tools"></div>
       </header>
 
       <div id="severe-alert-banner" class="severe-alert-banner glass-card" hidden>
@@ -237,18 +210,14 @@
               </div>
               <h1 id="hero-headline" class="hero-headline">Storm<br />with Heavy Rain</h1>
               <p id="hero-summary" class="hero-summary">
-                Partly cloudy with occasional rain showers. High around 50°F.
-                Wind from the east 11 to 21 mph. Rain chance is 40%.
+                Partly cloudy with occasional rain showers. High around 50°F. Wind from the east 11 to 21 mph. Rain chance is 40%.
               </p>
-
               <div id="ai-briefing-card" class="glass-card ai-briefing-card">
                 <div class="ai-briefing-header">
                   <span class="ai-briefing-badge">AI Briefing</span>
                   <span id="ai-briefing-status" class="ai-briefing-meta">Live Telemetry</span>
                 </div>
-                <p id="ai-briefing-text" class="ai-briefing-text">
-                  Analyzing hourly precipitation, wind gusts, UV exposure, and air quality...
-                </p>
+                <p id="ai-briefing-text" class="ai-briefing-text">Analyzing hourly precipitation, wind gusts, UV exposure, and air quality...</p>
               </div>
             </div>
 
@@ -317,23 +286,17 @@
       </section>
 
       <section id="tab-aqi" class="tab-panel" aria-label="Air Quality and Wind Lab">
-        <div class="panel-header">
-          <h2>Air Quality &amp; Wind Lab</h2>
-        </div>
+        <div class="panel-header"><h2>Air Quality &amp; Wind Lab</h2></div>
         <div id="aqi-grid" class="bento-grid"></div>
       </section>
 
       <section id="tab-extended" class="tab-panel" aria-label="14-Day Extended Forecast and Astronomy">
-        <div class="panel-header">
-          <h2>14-Day Forecast &amp; Astronomy</h2>
-        </div>
+        <div class="panel-header"><h2>14-Day Forecast &amp; Astronomy</h2></div>
         <div id="extended-content" class="extended-layout"></div>
       </section>
 
       <section id="tab-settings" class="tab-panel" aria-label="Settings and Audio Mixer">
-        <div class="panel-header">
-          <h2>Settings, Sound Mixer &amp; Customization</h2>
-        </div>
+        <div class="panel-header"><h2>Settings, Sound Mixer &amp; Customization</h2></div>
         <div id="settings-content" class="settings-layout"></div>
       </section>
     </main>

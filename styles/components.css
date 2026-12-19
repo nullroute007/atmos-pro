@@ -1,136 +1,34 @@
-.glass-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: rgba(18, 30, 38, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: #ffffff;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+﻿.glass-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(18, 30, 38, 0.58); border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  color: #ffffff; border-radius: 999px; cursor: pointer;
 }
-
-.glass-pill:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.34);
-}
-
 .glass-card {
-  background: rgba(14, 24, 31, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-radius: 22px;
+  background: rgba(14, 24, 31, 0.56); border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-radius: 22px;
 }
-
-.icon-circle,
-.avatar-circle {
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-  padding: 0;
-  border-radius: 50%;
-  overflow: hidden;
+.nav-btn {
+  width: 44px; height: 44px; min-width: 44px; border-radius: 14px;
+  border: 1px solid transparent; background: transparent; color: rgba(255, 255, 255, 0.78);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
-
-.avatar-circle img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.gps-pill-btn,
-.install-pill-btn {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* Non-blocking 1.5s in-place GPU entrance */
-.app-shell.is-entering .reveal-card {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-}
-
-.app-shell.is-entering.is-entered .reveal-card {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.hero-headline {
-  margin: 8px 0;
-  font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif);
-  font-size: clamp(44px, 5.2vw, 68px);
-  line-height: 1.02;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.hero-summary {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
-  color: rgba(241, 245, 249, 0.84);
-}
-
-.hourly-timeline-track {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-}
-
-.hourly-pill {
-  flex: 0 0 76px;
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 8px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.saved-cities-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
+.nav-btn.is-active { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.25); color: #ffffff; }
+.nav-icon, .nav-icon svg { width: 20px; height: 20px; display: block; flex-shrink: 0; }
+.icon-circle, .avatar-circle { width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 50%; overflow: hidden; }
+.icon-circle svg { width: 18px; height: 18px; display: block; flex-shrink: 0; }
+.avatar-circle img, .avatar-circle svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gps-pill-btn, .install-pill-btn { height: 38px; padding: 0 14px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.app-shell.is-entering .reveal-card { opacity: 0; transform: translate3d(0, 14px, 0); }
+.app-shell.is-entering.is-entered .reveal-card { opacity: 1; transform: translate3d(0, 0, 0); transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1); }
+.hero-headline { margin: 8px 0; font-family: var(--font-display, 'Plus Jakarta Sans', sans-serif); font-size: clamp(44px, 5.2vw, 68px); line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; }
+.hero-summary { margin: 0; font-size: 14px; line-height: 1.55; color: rgba(241, 245, 249, 0.84); }
+.hourly-timeline-track { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.hourly-pill { flex: 0 0 76px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; border-radius: 16px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
+.saved-cities-list { display: flex; flex-direction: column; gap: 10px; }
 @media (max-width: 768px) {
-  .icon-circle,
-  .avatar-circle {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-  }
-
-  .gps-pill-btn,
-  .install-pill-btn {
-    height: 40px;
-    padding: 0 12px;
-    font-size: 12px;
-  }
-
-  .hero-headline {
-    font-size: 48px;
-    line-height: 1.04;
-  }
-
-  .nav-btn {
-    width: 44px;
-    height: 44px;
-  }
+  .icon-circle, .avatar-circle, .gps-pill-btn { width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; }
+  .hero-headline { font-size: 48px; line-height: 1.04; }
+  .nav-btn { width: 42px; height: 42px; min-width: 42px; }
+  .mobile-tools-popover .icon-circle, .mobile-tools-popover .glass-pill { width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; flex-shrink: 0; }
 }
