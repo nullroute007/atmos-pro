@@ -1,4 +1,4 @@
-import { store } from './state.js';
+﻿import { store } from '../state.js';
 import { AudioEngine } from './engines/audioEngine.js';
 import { VoiceEngine } from './engines/voiceEngine.js';
 import { BackgroundEngine } from './engines/backgroundEngine.js';
@@ -18,12 +18,7 @@ import { SettingsTab } from './ui/settingsTab.js';
 import { Modals } from './ui/modals.js';
 
 function safeRun(label, fn) {
-  try {
-    return fn();
-  } catch (err) {
-    console.error(`ATMOS PRO [${label}]:`, err);
-    return undefined;
-  }
+  try { return fn(); } catch (err) { console.error(`ATMOS PRO [${label}]:`, err); return undefined; }
 }
 
 class AtmosApp {
@@ -42,10 +37,7 @@ class AtmosApp {
       onToggleMusic: () => safeRun('music', () => this.toggleMusic()),
       onUseMyLocation: () => safeRun('gps', () => this.detectAndPinCurrentLocation()),
       onInstallApp: () => safeRun('pwa.install', () => this.promptPwaInstall()),
-      onShareSnapshot: () => {
-        const activeId = store.getActiveCity?.()?.id;
-        return safeRun('share.active', () => this.shareCitySnapshot(activeId));
-      }
+      onShareSnapshot: () => safeRun('share.active', () => this.shareCitySnapshot(store.getActiveCity?.()?.id))
     });
 
     this.sidebarNav = new SidebarNav({
@@ -85,14 +77,11 @@ class AtmosApp {
   }
 
   bindFullscreen() {
-    const fsBtn = document.getElementById('fullscreen-btn');
-    fsBtn?.addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#fullscreen-btn')) return;
       safeRun('audio.playClick', () => this.audio.playClick?.());
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
     });
   }
 
@@ -102,106 +91,57 @@ class AtmosApp {
       this.deferredInstallPrompt = e;
       this.topBar.setInstallAvailable(true);
     });
-
     window.addEventListener('appinstalled', () => {
       this.deferredInstallPrompt = null;
-      this.topBar.setInstallAvailable(false);
       this.topBar.showToast('ATMOS PRO installed');
     });
   }
 
   async promptPwaInstall() {
-    if (!this.deferredInstallPrompt) return;
-    this.deferredInstallPrompt.prompt();
-    await this.deferredInstallPrompt.userChoice.catch(() => null);
-    this.deferredInstallPrompt = null;
-    this.topBar.setInstallAvailable(false);
+    if (this.deferredInstallPrompt) {
+      this.deferredInstallPrompt.prompt();
+      await this.deferredInstallPrompt.userChoice.catch(() => null);
+      this.deferredInstallPrompt = null;
+      return;
+    }
+    this.topBar.showToast('Browser Menu → Add to Home Screen / Install App');
   }
 
   async detectAndPinCurrentLocation() {
-    if (!navigator.geolocation) {
-      this.topBar.showToast('Geolocation not supported on this device');
-      return;
-    }
-
+    if (!navigator.geolocation) { this.topBar.showToast('Geolocation unsupported'); return; }
     this.topBar.setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
-        let name = 'Current Location';
-        let country = 'GPS';
-        let timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-
+        let name = 'Current Location', country = 'GPS', timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
         try {
-          const res = await fetch(
-            `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${latitude}&longitude=${longitude}&count=1`
-          );
+          const res = await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${latitude}&longitude=${longitude}&count=1`);
           if (res.ok) {
-            const json = await res.json();
-            const hit = json?.results?.[0];
-            if (hit) {
-              name = hit.name || name;
-              country = hit.country_code || hit.country || country;
-              timezone = hit.timezone || timezone;
-            }
+            const hit = (await res.json())?.results?.[0];
+            if (hit) { name = hit.name || name; country = hit.country_code || hit.country || country; timezone = hit.timezone || timezone; }
           }
-        } catch {
-          // Keep fallback GPS label
-        }
-
-        const gpsCity = {
-          id: 'gps-current',
-          name,
-          country,
-          lat: latitude,
-          lon: longitude,
-          timezone
-        };
-
-        store.upsertCityToFront?.(gpsCity) ?? store.setActiveCity?.(gpsCity.id);
+        } catch {}
+        store.upsertCityToFront?.({ id: 'gps-current', name, country, lat: latitude, lon: longitude, timezone });
         this.topBar.setGpsLoading(false);
         this.topBar.showToast(`Pinned: ${name}`);
-        if (typeof store.refreshAllWeather === 'function') {
-          await store.refreshAllWeather().catch(() => {});
-        }
+        if (typeof store.refreshAllWeather === 'function') await store.refreshAllWeather().catch(() => {});
         this.renderAll();
       },
-      () => {
-        this.topBar.setGpsLoading(false);
-        this.topBar.showToast('Location permission denied — using saved cities');
-      },
+      () => { this.topBar.setGpsLoading(false); this.topBar.showToast('GPS denied — using saved cities'); },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
 
   async shareCitySnapshot(cityId) {
-    const cities = store.state?.cities || [];
-    const city = cities.find((c) => c.id === cityId) || store.getActiveCity?.();
+    const city = (store.state?.cities || []).find((c) => c.id === cityId) || store.getActiveCity?.();
     const data = store.state?.liveData?.[city?.id] || {};
-    const status = await ExportEngine.shareOrDownloadSnapshot({
-      city,
-      current: data.current,
-      aqi: data.aqi,
-      unit: store.state?.preferences?.units || 'C'
-    });
+    const status = await ExportEngine.shareOrDownloadSnapshot({ city, current: data.current, aqi: data.aqi, unit: store.state?.preferences?.units || 'C' });
     this.topBar.showToast(status === 'shared' ? 'Snapshot shared' : 'Snapshot PNG downloaded');
   }
 
-  selectCity(cityId) {
-    store.setActiveCity?.(cityId);
-    this.renderAll();
-  }
-
-  removeCity(cityId) {
-    store.removeCity?.(cityId);
-    this.renderAll();
-  }
-
-  reorderCities(fromId, toId) {
-    store.reorderCities?.(fromId, toId);
-    this.renderAll();
-  }
-
+  selectCity(id) { store.setActiveCity?.(id); this.renderAll(); }
+  removeCity(id) { store.removeCity?.(id); this.renderAll(); }
+  reorderCities(f, t) { store.reorderCities?.(f, t); this.renderAll(); }
   toggleMusic() {
     const audio = store.state?.preferences?.audio || {};
     const next = !(audio.masterOn && (audio.musicOn ?? true));
@@ -209,39 +149,20 @@ class AtmosApp {
     this.audio.setMusicEnabled?.(next);
     this.topBar.render(store.state);
   }
-
   triggerVoiceBriefing() {
     const city = store.getActiveCity?.();
-    const data = store.state?.liveData?.[city?.id];
-    const lang = store.state?.preferences?.audio?.voiceLang || 'en-US';
-    this.voice.speakBriefing?.({ city, data, lang });
+    this.voice.speakBriefing?.({ city, data: store.state?.liveData?.[city?.id], lang: store.state?.preferences?.audio?.voiceLang || 'en-US' });
   }
-
-  handleTabChange(tab) {
-    if (tab === 'radar') this.radarTab.mountOrRefresh?.();
-  }
-
-  onIntroComplete() {
-    this.renderAll();
-  }
+  handleTabChange(tab) { if (tab === 'radar') this.radarTab.mountOrRefresh?.(); }
+  onIntroComplete() { this.renderAll(); }
 
   renderAll() {
     const state = store.state || {};
     const city = store.getActiveCity?.();
     const data = state.liveData?.[city?.id] || {};
     const alerts = safeRun('alerts', () => evaluateSevereAlerts({ city, data })) || [];
-
     safeRun('background', () => this.background.applyWeatherTheme?.(data.current?.weatherCode ?? 95));
-    safeRun('particles', () =>
-      this.particles.updateWeather({
-        code: data.current?.weatherCode ?? 0,
-        isDay: data.current?.isDay ?? true,
-        humidity: data.current?.humidity ?? 60,
-        temp: data.current?.temperature ?? 20,
-        unit: state.preferences?.units || 'C'
-      })
-    );
-
+    safeRun('particles', () => this.particles.updateWeather({ code: data.current?.weatherCode ?? 0, isDay: data.current?.isDay ?? true, humidity: data.current?.humidity ?? 60, temp: data.current?.temperature ?? 20, unit: state.preferences?.units || 'C' }));
     safeRun('topBar.render', () => this.topBar.render(state, alerts));
     safeRun('heroView.render', () => this.heroView.render(state));
     safeRun('waveGraph.render', () => this.waveGraph.render(state));
@@ -260,15 +181,10 @@ class AtmosApp {
     safeRun('background.init', () => this.background.init());
     safeRun('particles.init', () => this.particles.init());
     safeRun('intro.init', () => this.intro.init());
-
     this.renderAll();
-
     safeRun('intro.play', () => this.intro.play({ mode: 'full' }));
-
     if (typeof store.refreshAllWeather === 'function') {
-      await store.refreshAllWeather().catch((err) => {
-        console.error('ATMOS PRO [refreshAllWeather]:', err);
-      });
+      await store.refreshAllWeather().catch((err) => console.error('ATMOS PRO [refreshAllWeather]:', err));
       this.renderAll();
     }
   }

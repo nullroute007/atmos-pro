@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -69,10 +69,6 @@
         <button id="brand-logo-btn" class="brand-logo" type="button" title="Replay 1.5s Wave Reveal">
           <img src="assets/icons/brand-globe.svg" alt="ATMOS PRO" width="36" height="36" />
         </button>
-        <div class="user-greeting">
-          <span id="sidebar-greeting-label" class="greeting-label">Good Morning,</span>
-          <strong id="sidebar-user-name" class="greeting-name">Sidhu</strong>
-        </div>
       </div>
 
       <nav class="sidebar-nav" role="tablist">
@@ -146,7 +142,7 @@
             <span>📍</span>
             <span>My Location</span>
           </button>
-          <button id="btn-install-app" class="glass-pill install-pill-btn" type="button" hidden>
+          <button id="btn-install-app" class="glass-pill install-pill-btn" type="button" title="Install ATMOS PRO">
             <span>📲</span>
             <span>Install</span>
           </button>
@@ -171,10 +167,25 @@
             </svg>
             <span id="alerts-badge" class="alert-badge" hidden>0</span>
           </button>
+          <button id="btn-music" class="icon-circle glass-pill" type="button" title="Toggle Ambient Music">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+          </button>
           <button id="btn-voice" class="icon-circle glass-pill" type="button" title="Voice Briefing (V)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M11 5L6 9H3v6h3l5 4V5z" />
               <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+            </svg>
+          </button>
+          <button id="btn-share-card" class="icon-circle glass-pill" type="button" title="Share 1080x1350 PNG Card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
             </svg>
           </button>
           <button id="top-avatar-btn" class="avatar-circle" type="button" title="Edit Profile" aria-label="Edit Profile">
@@ -184,6 +195,7 @@
               <path d="M12 56c3.5-11 13-17 20-17s16.5 6 20 17" fill="#e2e8f0" />
             </svg>
           </button>
+          <button id="btn-more-tools" class="glass-pill" type="button" title="More Tools">⋯</button>
         </div>
 
         <div id="mobile-tools-popover" class="mobile-tools-popover" hidden aria-label="Quick Weather Tools"></div>
@@ -206,7 +218,7 @@
             <div class="hero-top reveal-card">
               <div class="hero-meta-row">
                 <span class="pill-badge glass-pill">Weather Forecast</span>
-                <span id="hero-greeting" class="hero-greeting">Good Morning, Sidhu</span>
+                <span id="hero-greeting" class="hero-greeting glass-pill">Good Afternoon, Sidhu</span>
               </div>
               <h1 id="hero-headline" class="hero-headline">Storm<br />with Heavy Rain</h1>
               <p id="hero-summary" class="hero-summary">
@@ -221,7 +233,7 @@
               </div>
             </div>
 
-            <div class="hourly-strip-wrap reveal-card">
+            <div class="hourly-strip-wrap glass-card reveal-card">
               <div class="hourly-strip-header">
                 <span>24-Hour Timeline</span>
                 <span class="hourly-strip-hint">Scroll →</span>
@@ -229,7 +241,7 @@
               <div id="hourly-timeline-track" class="hourly-timeline-track"></div>
             </div>
 
-            <div class="wave-section reveal-card" id="wave-section">
+            <div class="wave-section glass-card reveal-card" id="wave-section">
               <div id="wave-temps-row" class="wave-temps-row"></div>
               <div class="wave-canvas-wrap">
                 <svg id="wave-svg" class="wave-svg" viewBox="0 0 760 150" preserveAspectRatio="none">

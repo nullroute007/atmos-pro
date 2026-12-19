@@ -1,4 +1,4 @@
-import { store } from '../state.js';
+﻿import { store } from '../state.js';
 
 export const DEFAULT_AVATAR_SVG =
   'data:image/svg+xml;utf8,' +
@@ -20,14 +20,8 @@ const AVATAR_SVG_MARKUP = `
 
 export class TopBar {
   constructor({
-    onSelectSound,
-    onOpenModal,
-    onVoiceBriefing,
-    onNextBackdrop,
-    onToggleMusic,
-    onUseMyLocation,
-    onInstallApp,
-    onShareSnapshot
+    onSelectSound, onOpenModal, onVoiceBriefing, onNextBackdrop,
+    onToggleMusic, onUseMyLocation, onInstallApp, onShareSnapshot
   } = {}) {
     this.onSelectSound = onSelectSound;
     this.onOpenModal = onOpenModal;
@@ -45,14 +39,14 @@ export class TopBar {
     this.searchBtn = document.getElementById('btn-search');
     this.alertsBtn = document.getElementById('btn-alerts');
     this.alertsBadge = document.getElementById('alerts-badge');
+    this.musicBtn = document.getElementById('btn-music');
     this.voiceBtn = document.getElementById('btn-voice');
-    this.shareBtn = null;
-    this.musicBtn = null;
-    this.profileBtn = document.getElementById('top-avatar-btn') || document.getElementById('btn-profile');
+    this.shareBtn = document.getElementById('btn-share-card');
+    this.profileBtn = document.getElementById('top-avatar-btn');
+    this.moreBtn = document.getElementById('btn-more-tools');
     this.mobileGreetingEl = document.getElementById('mobile-brand-greeting');
     this.mobileLogoBtn = document.getElementById('mobile-brand-logo');
     this.popoverEl = document.getElementById('mobile-tools-popover');
-    this.moreBtn = null;
 
     this.bannerEl = document.getElementById('severe-alert-banner');
     this.bannerTextEl = document.getElementById('severe-alert-text');
@@ -64,114 +58,13 @@ export class TopBar {
   }
 
   init() {
-    const actionsEl = document.querySelector('.topbar-actions');
-    if (actionsEl && this.voiceBtn && !document.getElementById('btn-music')) {
-      const btn = document.createElement('button');
-      btn.id = 'btn-music';
-      btn.className = 'icon-circle glass-pill';
-      btn.type = 'button';
-      btn.title = 'Toggle Ambient Music';
-      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
-      actionsEl.insertBefore(btn, this.voiceBtn);
-      this.musicBtn = btn;
-    } else {
-      this.musicBtn = document.getElementById('btn-music');
-    }
-
-    if (actionsEl && this.profileBtn && !document.getElementById('btn-share-card')) {
-      const share = document.createElement('button');
-      share.id = 'btn-share-card';
-      share.className = 'icon-circle glass-pill';
-      share.type = 'button';
-      share.title = 'Share PNG Weather Card';
-      share.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>`;
-      actionsEl.insertBefore(share, this.profileBtn);
-      this.shareBtn = share;
-    } else {
-      this.shareBtn = document.getElementById('btn-share-card');
-    }
-
-    this.gpsBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onUseMyLocation?.();
-    });
-
-    this.installBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onInstallApp?.();
-    });
-
-    this.musicBtn?.addEventListener('click', () => {
-      this.onToggleMusic?.();
-      this.onSelectSound?.();
-    });
-
-    this.shareBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onShareSnapshot?.();
-    });
-
-    this.nextBgBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      const info = this.onNextBackdrop?.();
-      const label = info?.theme ? `${info.theme} #${info.index}` : 'Backdrop updated';
-      this.showToast(`Backdrop: ${label}`);
-    });
-
-    this.addCityBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onOpenModal?.('addCity');
-    });
-
-    this.searchBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onOpenModal?.('search');
-    });
-
-    this.alertsBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onOpenModal?.('alerts');
-    });
-
-    this.voiceBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onVoiceBriefing?.();
-    });
-
-    this.profileBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onOpenModal?.('profile');
-    });
-
-    this.bannerDetailsBtn?.addEventListener('click', () => {
-      this.onSelectSound?.();
-      this.onOpenModal?.('alerts');
-    });
-
-    this.bannerDismissBtn?.addEventListener('click', () => {
-      const text = this.bannerTextEl?.textContent || '';
-      this.dismissedAlertKey = text;
-      if (this.bannerEl) this.bannerEl.hidden = true;
-    });
-
-    if (actionsEl && !document.getElementById('btn-more-tools')) {
-      const moreBtn = document.createElement('button');
-      moreBtn.id = 'btn-more-tools';
-      moreBtn.className = 'glass-pill';
-      moreBtn.type = 'button';
-      moreBtn.title = 'More Tools';
-      moreBtn.textContent = '?';
-      actionsEl.appendChild(moreBtn);
-      this.moreBtn = moreBtn;
-    } else {
-      this.moreBtn = document.getElementById('btn-more-tools');
-    }
     if (this.popoverEl && !this.popoverEl.dataset.populated) {
-      [this.addCityBtn, this.alertsBtn, this.musicBtn, this.voiceBtn, this.nextBgBtn, this.shareBtn]
+      [this.addCityBtn, this.alertsBtn, this.musicBtn, this.voiceBtn, this.nextBgBtn, this.shareBtn, this.installBtn]
         .filter(Boolean)
         .forEach((btn) => {
           const clone = btn.cloneNode(true);
           clone.removeAttribute('id');
+          clone.hidden = false;
           clone.addEventListener('click', (ev) => {
             ev.stopPropagation();
             btn.click();
@@ -181,24 +74,53 @@ export class TopBar {
         });
       this.popoverEl.dataset.populated = '1';
     }
-    this.moreBtn?.addEventListener('click', (ev) => {
-      ev.stopPropagation();
+
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest(
+        '#btn-gps-location, #btn-install-app, #btn-next-bg, #btn-add-city, #btn-search, #btn-alerts, #btn-music, #btn-voice, #btn-share-card, #top-avatar-btn, #btn-more-tools, #severe-alert-details, #severe-alert-dismiss, #mobile-brand-logo'
+      );
+      if (!target) {
+        if (this.popoverEl && !this.popoverEl.hidden && !e.target.closest('#mobile-tools-popover')) {
+          this.popoverEl.hidden = true;
+        }
+        return;
+      }
+
       this.onSelectSound?.();
-      if (this.popoverEl) this.popoverEl.hidden = !this.popoverEl.hidden;
-    });
-    document.addEventListener('click', (ev) => {
-      if (this.popoverEl && !this.popoverEl.hidden && !ev.target.closest('#mobile-tools-popover') && !ev.target.closest('#btn-more-tools')) {
-        this.popoverEl.hidden = true;
+      switch (target.id) {
+        case 'btn-gps-location': this.onUseMyLocation?.(); break;
+        case 'btn-install-app': this.onInstallApp?.(); break;
+        case 'btn-next-bg': {
+          const info = this.onNextBackdrop?.();
+          this.showToast(`Backdrop: ${info?.theme ? `${info.theme} #${info.index}` : 'Updated'}`);
+          break;
+        }
+        case 'btn-add-city': this.onOpenModal?.('addCity'); break;
+        case 'btn-search': this.onOpenModal?.('search'); break;
+        case 'btn-alerts':
+        case 'severe-alert-details': this.onOpenModal?.('alerts'); break;
+        case 'severe-alert-dismiss':
+          this.dismissedAlertKey = this.bannerTextEl?.textContent || '';
+          if (this.bannerEl) this.bannerEl.hidden = true;
+          break;
+        case 'btn-music': this.onToggleMusic?.(); break;
+        case 'btn-voice': this.onVoiceBriefing?.(); break;
+        case 'btn-share-card': this.onShareSnapshot?.(); break;
+        case 'top-avatar-btn': this.onOpenModal?.('profile'); break;
+        case 'btn-more-tools':
+          if (this.popoverEl) this.popoverEl.hidden = !this.popoverEl.hidden;
+          break;
+        case 'mobile-brand-logo':
+          document.getElementById('brand-logo-btn')?.click();
+          break;
       }
     });
-    this.mobileLogoBtn?.addEventListener('click', () => {
-      document.getElementById('brand-logo-btn')?.click();
-    });
+
     this.render(store.state);
   }
 
-  setInstallAvailable(canInstall) {
-    if (this.installBtn) this.installBtn.hidden = !canInstall;
+  setInstallAvailable() {
+    if (this.installBtn) this.installBtn.hidden = false;
   }
 
   setGpsLoading(loading) {
@@ -215,95 +137,49 @@ export class TopBar {
       toast.id = 'atmos-toast';
       toast.className = 'glass-pill';
       Object.assign(toast.style, {
-        position: 'fixed',
-        top: '22px',
-        left: '50%',
-        transform: 'translate(-50%, -10px)',
-        zIndex: '90',
-        padding: '8px 16px',
-        borderRadius: '999px',
-        fontSize: '12.5px',
-        color: '#ffffff',
-        opacity: '0',
-        pointerEvents: 'none',
-        transition: 'opacity 0.25s ease, transform 0.25s ease'
+        position: 'fixed', top: '20px', left: '50%', transform: 'translate(-50%, -8px)',
+        zIndex: '120', padding: '8px 16px', fontSize: '12.5px', opacity: '0',
+        pointerEvents: 'none', transition: 'opacity 0.25s ease, transform 0.25s ease'
       });
       document.body.appendChild(toast);
     }
-
     toast.textContent = message;
-    requestAnimationFrame(() => {
-      toast.style.opacity = '1';
-      toast.style.transform = 'translate(-50%, 0)';
-    });
-
+    requestAnimationFrame(() => { toast.style.opacity = '1'; toast.style.transform = 'translate(-50%, 0)'; });
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => {
-      toast.style.opacity = '0';
-      toast.style.transform = 'translate(-50%, -10px)';
-    }, 2600);
+    this.toastTimer = setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translate(-50%, -8px)'; }, 2600);
   }
 
-  setVoiceSpeaking(isSpeaking) {
-    this.voiceBtn?.classList.toggle('is-active', Boolean(isSpeaking));
-  }
+  setVoiceSpeaking(isSpeaking) { this.voiceBtn?.classList.toggle('is-active', Boolean(isSpeaking)); }
 
   renderAvatar(avatarSrc) {
     if (!this.profileBtn) return;
-    const hasCustomPhoto =
-      typeof avatarSrc === 'string' &&
-      (avatarSrc.startsWith('data:image/') || /^https?:\/\//i.test(avatarSrc));
-
-    if (!hasCustomPhoto) {
-      this.profileBtn.innerHTML = AVATAR_SVG_MARKUP;
-      return;
-    }
-
+    const hasCustom = typeof avatarSrc === 'string' && (avatarSrc.startsWith('data:image/') || /^https?:\/\//i.test(avatarSrc));
+    if (!hasCustom) { this.profileBtn.innerHTML = AVATAR_SVG_MARKUP; return; }
     let img = this.profileBtn.querySelector('img');
-    if (!img) {
-      img = document.createElement('img');
-      img.alt = 'User Avatar';
-      this.profileBtn.innerHTML = '';
-      this.profileBtn.appendChild(img);
-    }
-
-    img.onerror = () => {
-      if (this.profileBtn) this.profileBtn.innerHTML = AVATAR_SVG_MARKUP;
-    };
+    if (!img) { img = document.createElement('img'); img.alt = 'User Avatar'; this.profileBtn.innerHTML = ''; this.profileBtn.appendChild(img); }
+    img.onerror = () => { if (this.profileBtn) this.profileBtn.innerHTML = AVATAR_SVG_MARKUP; };
     img.src = avatarSrc;
   }
 
   render(state = store.state, computedAlerts = null) {
     const city = store.getActiveCity?.();
     const alerts = computedAlerts ?? state?.liveData?.[city?.id]?.alerts ?? [];
-    const alertCount = alerts.length;
-
     if (this.alertsBadge) {
-      this.alertsBadge.hidden = alertCount === 0;
-      this.alertsBadge.textContent = String(alertCount);
+      this.alertsBadge.hidden = alerts.length === 0;
+      this.alertsBadge.textContent = String(alerts.length);
     }
-
     if (this.bannerEl && this.bannerTextEl) {
       const topAlert = alerts[0];
       const msg = topAlert ? `${topAlert.title} — ${topAlert.detail}` : '';
-      if (topAlert && msg !== this.dismissedAlertKey) {
-        this.bannerTextEl.textContent = msg;
-        this.bannerEl.hidden = false;
-      } else {
-        this.bannerEl.hidden = true;
-      }
+      if (topAlert && msg !== this.dismissedAlertKey) { this.bannerTextEl.textContent = msg; this.bannerEl.hidden = false; }
+      else { this.bannerEl.hidden = true; }
     }
-
     this.renderAvatar(state?.profile?.avatar);
-    if (this.mobileGreetingEl) {
-      const hour = new Date().getHours();
-      const greet = hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening';
-      this.mobileGreetingEl.textContent = greet + ', ' + (state?.profile?.name || 'Sidhu');
-    }
-
+    const hour = new Date().getHours();
+    const greet = `${hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening'}, ${state?.profile?.name || 'Sidhu'}`;
+    if (this.mobileGreetingEl) this.mobileGreetingEl.textContent = greet;
     const audio = state?.preferences?.audio || {};
     const musicActive = Boolean(audio.masterOn && (audio.musicOn ?? true));
     this.musicBtn?.classList.toggle('is-active', musicActive);
-    this.musicBtn?.style.setProperty('opacity', musicActive ? '1' : '0.55');
   }
 }
