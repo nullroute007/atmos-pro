@@ -44,7 +44,7 @@ export class HeroView {
           <div class="hourly-pill">
             <span class="hourly-pill-time">${item.label || '--:--'}</span>
             <span aria-hidden="true">${weatherGlyph(item.weatherCode)}</span>
-            <span class="hourly-pill-temp">${Math.round(item.temp)}°${unit}</span>
+            <span class="hourly-pill-temp">${Math.round(item.temp)}\u00B0${unit}</span>
             <div class="hourly-pop-bar"><div class="hourly-pop-fill" style="width:${pop}%"></div></div>
             <span class="hourly-pop-label">${pop}%</span>
           </div>
@@ -86,7 +86,7 @@ export class HeroView {
 
     if (this.summaryEl) {
       this.summaryEl.textContent =
-        `${current.condition}. High around ${high}°${unit}. ` +
+        `${current.condition}. High around ${high}\u00B0${unit}. ` +
         `Wind ${wind} ${windUnit}. Rain chance is ${rainChance}%, ` +
         `humidity ${Math.round(current.humidity ?? 65)}%.`;
     }
@@ -103,7 +103,7 @@ export class HeroView {
 
     const tempTarget = Math.round(current.temperature);
     document.querySelectorAll('[data-hero-temp]').forEach((el) => {
-      IntroEngine.animateOdometer(el, tempTarget, { suffix: `°${unit}`, duration: 900 });
+      IntroEngine.animateOdometer(el, tempTarget, { suffix: `\u00B0${unit}`, duration: 900 });
     });
   }
 }

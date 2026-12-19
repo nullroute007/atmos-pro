@@ -1,7 +1,7 @@
 export function formatTemp(celsius, unit = 'C') {
-  if (celsius == null || Number.isNaN(celsius)) return '--°';
+  if (celsius == null || Number.isNaN(celsius)) return '--\u00B0';
   const val = unit === 'F' ? Math.round((celsius * 9) / 5 + 32) : Math.round(celsius);
-  return `${val}°`;
+  return `${val}\u00B0`;
 }
 
 export function formatTempNumber(celsius, unit = 'C') {

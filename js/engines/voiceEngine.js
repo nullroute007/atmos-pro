@@ -60,7 +60,7 @@ export class VoiceEngine {
 
   buildBriefingText(city, data, prefs) {
     const current = data.current;
-    const today = data.daily14°.[0] || {};
+    const today = data.daily14\u00B0.[0] || {};
     const condition = getConditionLabel(current.code).toLowerCase();
     const temp = formatTemp(current.temp, prefs.units.temp);
     const wind = formatWind(current.windSpeed, prefs.units.wind);

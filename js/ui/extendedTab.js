@@ -13,7 +13,7 @@ export class ExtendedTab {
     if (!this.container) return;
     const city = store.getActiveCity();
     const data = state.liveData[city?.id];
-    if (!data?.daily14°.length) {
+    if (!data?.daily14\u00B0.length) {
       this.container.innerHTML = `<div class="glass-card" style="padding:24px;">Loading 14-day forecast & astronomy data...</div>`;
       return;
     }

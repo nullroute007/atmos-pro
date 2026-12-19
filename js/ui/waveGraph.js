@@ -24,7 +24,7 @@ export class WaveGraph {
   render(state = store.state, { animateDraw = false, durationMs = 800 } = {}) {
     const city = store.getActiveCity();
     const data = state.liveData[city?.id];
-    if (!data || !data.daily14°.length) return;
+    if (!data || !data.daily14\u00B0.length) return;
 
     const days = data.daily14.slice(0, 6);
     const activeIdx = Math.min(state.location.selectedDayIndex, days.length - 1);

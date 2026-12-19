@@ -89,7 +89,7 @@ export class CityStack {
             <div class="city-name">${featured.name}</div>
             <div class="city-sub">${featured.country || ''}${timeStr ? ` • ${timeStr}` : ''}</div>
           </div>
-          <div class="featured-temp">${fData ? `${Math.round(fData.temperature)}°${unit}` : '--°'}</div>
+          <div class="featured-temp">${fData ? `${Math.round(fData.temperature)}\u00B0${unit}` : '--\u00B0'}</div>
         </div>
         <div class="featured-bottom">
           <div>
@@ -98,7 +98,7 @@ export class CityStack {
               <span>${fData?.condition || 'Loading...'}</span>
             </div>
             <div class="range-row">
-              H ${fData ? Math.round(fData.tempMax) : '--'}° · L ${fData ? Math.round(fData.tempMin) : '--'}°
+              H ${fData ? Math.round(fData.tempMax) : '--'}\u00B0 · L ${fData ? Math.round(fData.tempMin) : '--'}\u00B0
             </div>
           </div>
           <div class="metrics-col">
@@ -137,7 +137,7 @@ export class CityStack {
                 </div>
               </div>
               <div class="city-tile-right">
-                <span class="city-tile-temp">${cData ? `${Math.round(cData.temperature)}°` : '--°'}</span>
+                <span class="city-tile-temp">${cData ? `${Math.round(cData.temperature)}\u00B0` : '--\u00B0'}</span>
                 <button type="button" class="remove-city-btn" data-remove="${city.id}" title="Remove city">×</button>
               </div>
             </div>
@@ -185,7 +185,7 @@ export class CityStack {
                 </div>
               </div>
               <div class="city-tile-right">
-                <span class="city-tile-temp">${cData ? `${Math.round(cData.temperature)}°${unit}` : '--°'}</span>
+                <span class="city-tile-temp">${cData ? `${Math.round(cData.temperature)}\u00B0${unit}` : '--\u00B0'}</span>
               </div>
             </div>
           `;

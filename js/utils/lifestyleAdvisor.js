@@ -53,8 +53,8 @@ export function buildLifestyleBriefing({ city, data, lang = 'en-US' } = {}) {
   if (temp >= 40) {
     notes.push(
       isUrdu
-        ? `Shadeed garmi (${temp}°), paani zyada piein aur dopahar mein dhoop se bachein.`
-        : `Extreme heat (${temp}°); hydrate frequently and avoid midday sun exposure.`
+        ? `Shadeed garmi (${temp}\u00B0), paani zyada piein aur dopahar mein dhoop se bachein.`
+        : `Extreme heat (${temp}\u00B0); hydrate frequently and avoid midday sun exposure.`
     );
   } else if (uv >= 7) {
     notes.push(
@@ -163,7 +163,7 @@ export function evaluateSevereAlerts({ city, data } = {}) {
     alerts.unshift({
       id: 'auto-heatwave',
       severity: 'Severe',
-      title: `Heatwave Advisory (${Math.round(temp)}°)`,
+      title: `Heatwave Advisory (${Math.round(temp)}\u00B0)`,
       detail: `Extreme heat conditions recorded in ${city?.name || 'area'}.`
     });
   }

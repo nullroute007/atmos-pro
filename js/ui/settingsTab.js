@@ -74,8 +74,8 @@ export class SettingsTab {
           <h3 style="font-size:15px;margin-bottom:16px;">Units &amp; Glass Surface</h3>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-            <button class="glass-pill chip-btn ${units.temp === 'C' ? 'is-active' : ''}" data-unit-temp="C">°C</button>
-            <button class="glass-pill chip-btn ${units.temp === 'F' ? 'is-active' : ''}" data-unit-temp="F">°F</button>
+            <button class="glass-pill chip-btn ${units.temp === 'C' ? 'is-active' : ''}" data-unit-temp="C">\u00B0C</button>
+            <button class="glass-pill chip-btn ${units.temp === 'F' ? 'is-active' : ''}" data-unit-temp="F">\u00B0F</button>
             <button class="glass-pill chip-btn ${units.wind === 'kmh' ? 'is-active' : ''}" data-unit-wind="kmh">km/h</button>
             <button class="glass-pill chip-btn ${units.wind === 'mph' ? 'is-active' : ''}" data-unit-wind="mph">mph</button>
             <button class="glass-pill chip-btn ${units.pressure === 'hPa' ? 'is-active' : ''}" data-unit-pressure="hPa">hPa</button>

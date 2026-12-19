@@ -46,7 +46,7 @@ export class ExportEngine {
     ctx.font = '500 32px Inter, sans-serif';
     ctx.fillText(city?.country || '', 132, 396);
 
-    const tempText = current ? `${Math.round(current.temperature)}°${unit}` : '--°';
+    const tempText = current ? `${Math.round(current.temperature)}\u00B0${unit}` : '--\u00B0';
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 184px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(tempText, 132, 635);

@@ -1,4 +1,4 @@
-﻿import { store } from './state.js';
+import { store } from './state.js';
 import { AudioEngine } from './engines/audioEngine.js';
 import { BackgroundEngine } from './engines/backgroundEngine.js';
 
@@ -113,7 +113,7 @@ class AtmosCore {
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1350);
     ctx.fillStyle = '#67e8f9'; ctx.font = '700 32px sans-serif'; ctx.fillText('ATMOS PRO SNAPSHOT', 76, 120);
     ctx.fillStyle = '#ffffff'; ctx.font = '700 84px Georgia, serif'; ctx.fillText(city?.name || 'Chunian', 76, 260);
-    ctx.font = '700 180px monospace'; ctx.fillText(`${Math.round(d.current?.temperature ?? 20)}°`, 76, 520);
+    ctx.font = '700 180px monospace'; ctx.fillText(`${Math.round(d.current?.temperature ?? 20)}\u00B0`, 76, 520);
     ctx.font = '500 42px sans-serif'; ctx.fillStyle = '#cbd5e1';
     ctx.fillText(`${d.current?.condition || 'Live Telemetry'}  •  AQI ${d.aqi?.usAqi ?? 0}`, 76, 630);
     const link = document.createElement('a');
@@ -253,7 +253,7 @@ class AtmosCore {
     if (!backdrop || !list) return;
     list.innerHTML = store.state.cities.map((c) => {
       const d = store.state.liveData[c.id]?.current;
-      return `<div class="glass-card city-tile" data-select-city="${c.id}"><div><div class="city-tile-name">${c.name}</div><div class="city-tile-sub">${c.country}</div></div><div class="city-tile-right"><span class="city-tile-temp">${d ? `${Math.round(d.temperature)}°` : '--'}</span><button type="button" class="remove-city-btn" data-remove-city="${c.id}">×</button></div></div>`;
+      return `<div class="glass-card city-tile" data-select-city="${c.id}"><div><div class="city-tile-name">${c.name}</div><div class="city-tile-sub">${c.country}</div></div><div class="city-tile-right"><span class="city-tile-temp">${d ? `${Math.round(d.temperature)}\u00B0` : '--'}</span><button type="button" class="remove-city-btn" data-remove-city="${c.id}">×</button></div></div>`;
     }).join('');
     backdrop.hidden = false;
   }
@@ -305,7 +305,7 @@ class AtmosCore {
     const daily = store.state.liveData[city?.id]?.daily || [];
     const el = document.getElementById('extended-content');
     if (!el) return;
-    el.innerHTML = `<div class="glass-card">${daily.map((d) => `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.1)"><strong>${d.day}</strong><span>Rain ${d.precipProb}%</span><span style="font-family:var(--font-mono)">${Math.round(d.tempMax)}° / ${Math.round(d.tempMin)}°</span></div>`).join('')}</div><div class="glass-card"><h3>Astronomy</h3><p>Sunrise: ${daily[0]?.sunrise || '--'}</p><p>Sunset: ${daily[0]?.sunset || '--'}</p></div>`;
+    el.innerHTML = `<div class="glass-card">${daily.map((d) => `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.1)"><strong>${d.day}</strong><span>Rain ${d.precipProb}%</span><span style="font-family:var(--font-mono)">${Math.round(d.tempMax)}\u00B0 / ${Math.round(d.tempMin)}\u00B0</span></div>`).join('')}</div><div class="glass-card"><h3>Astronomy</h3><p>Sunrise: ${daily[0]?.sunrise || '--'}</p><p>Sunset: ${daily[0]?.sunset || '--'}</p></div>`;
   }
 
   renderSettingsTab() {
@@ -317,8 +317,8 @@ class AtmosCore {
       <div class="glass-card">
         <h3>Temperature Units</h3>
         <div style="display:flex;gap:8px;margin-top:12px">
-          <button type="button" class="glass-pill chip-btn ${units === 'C' ? 'is-active' : ''}" data-unit="C">Celsius (°C)</button>
-          <button type="button" class="glass-pill chip-btn ${units === 'F' ? 'is-active' : ''}" data-unit="F">Fahrenheit (°F)</button>
+          <button type="button" class="glass-pill chip-btn ${units === 'C' ? 'is-active' : ''}" data-unit="C">Celsius (\u00B0C)</button>
+          <button type="button" class="glass-pill chip-btn ${units === 'F' ? 'is-active' : ''}" data-unit="F">Fahrenheit (\u00B0F)</button>
         </div>
       </div>
       <div class="glass-card">
@@ -379,17 +379,17 @@ class AtmosCore {
     const tempEl = document.getElementById('hero-temp-readout');
     if (cityEl) cityEl.textContent = city?.name || 'Chunian';
     if (tempEl) tempEl.textContent = `${Math.round(cur.temperature ?? 20)}?${unit}`;
-    if (summary) summary.textContent = `${cur.condition} in ${city?.name || 'Chunian'}. High ${Math.round(cur.tempMax ?? cur.temperature)}°${unit}, low ${Math.round(cur.tempMin ?? cur.temperature)}°${unit}. Wind ${Math.round(cur.windSpeed)} ${unit === 'F' ? 'mph' : 'km/h'}. Rain chance ${cur.precipProb ?? 0}%.`;
+    if (summary) summary.textContent = `${cur.condition} in ${city?.name || 'Chunian'}. High ${Math.round(cur.tempMax ?? cur.temperature)}\u00B0${unit}, low ${Math.round(cur.tempMin ?? cur.temperature)}\u00B0${unit}. Wind ${Math.round(cur.windSpeed)} ${unit === 'F' ? 'mph' : 'km/h'}. Rain chance ${cur.precipProb ?? 0}%.`;
     if (briefing) briefing.textContent = d.aqi?.usAqi >= 150 ? `AQI ${d.aqi.usAqi} detected — wear a mask outdoors and keep hydration steady.` : `Telemetry nominal for ${city?.name || 'Chunian'} • Humidity ${Math.round(cur.humidity)}%.`;
 
     const track = document.getElementById('hourly-timeline-track');
     const hourly = d.hourly?.length ? d.hourly.slice(0, 12) : Array.from({ length: 8 }, (_, i) => ({ label: `${(i * 3) % 24}:00`, temp: cur.temperature + (i % 2 ? 1 : -1), precipProb: cur.precipProb || 20 }));
-    if (track) track.innerHTML = hourly.map((h) => `<div class="hourly-pill"><span class="hourly-pill-time">${h.label}</span><span class="hourly-pill-temp">${Math.round(h.temp)}°</span><div class="hourly-pop-bar"><div class="hourly-pop-fill" style="width:${Math.min(100, h.precipProb || 0)}%"></div></div><span class="hourly-pop-label">${h.precipProb || 0}%</span></div>`).join('');
+    if (track) track.innerHTML = hourly.map((h) => `<div class="hourly-pill"><span class="hourly-pill-time">${h.label}</span><span class="hourly-pill-temp">${Math.round(h.temp)}\u00B0</span><div class="hourly-pop-bar"><div class="hourly-pop-fill" style="width:${Math.min(100, h.precipProb || 0)}%"></div></div><span class="hourly-pop-label">${h.precipProb || 0}%</span></div>`).join('');
 
     const days = d.daily?.length ? d.daily.slice(0, 6) : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, i) => ({ day, tempMax: cur.temperature + (i % 3) - 1, precipProb: 20 }));
     const tempsRow = document.getElementById('wave-temps-row');
     const daysRow = document.getElementById('wave-days-row');
-    if (tempsRow) tempsRow.innerHTML = days.map((x) => `<span>${Math.round(x.tempMax)}°</span>`).join('');
+    if (tempsRow) tempsRow.innerHTML = days.map((x) => `<span>${Math.round(x.tempMax)}\u00B0</span>`).join('');
     if (daysRow) daysRow.innerHTML = days.map((x) => `<span>${x.day}</span>`).join('');
 
     const vals = days.map((x) => Number(x.tempMax ?? 20));
@@ -415,13 +415,13 @@ class AtmosCore {
     if (featured && active) {
       const d = store.state.liveData[active.id] || {};
       const cur = d.current || { temperature: 20, condition: 'Live', humidity: 60, windSpeed: 10, tempMax: 24, tempMin: 15 };
-      featured.innerHTML = `<div class="featured-top"><div><div class="city-name">${active.name}</div><div class="city-sub">${active.country} • AQI ${d.aqi?.usAqi ?? 0}</div></div><div class="featured-temp">${Math.round(cur.temperature)}°</div></div><div class="featured-bottom"><div class="condition-row"><span>${cur.condition}</span></div><div class="metrics-col">H:${Math.round(cur.tempMax ?? cur.temperature)}° L:${Math.round(cur.tempMin ?? cur.temperature)}°</div></div>`;
+      featured.innerHTML = `<div class="featured-top"><div><div class="city-name">${active.name}</div><div class="city-sub">${active.country} • AQI ${d.aqi?.usAqi ?? 0}</div></div><div class="featured-temp">${Math.round(cur.temperature)}\u00B0</div></div><div class="featured-bottom"><div class="condition-row"><span>${cur.condition}</span></div><div class="metrics-col">H:${Math.round(cur.tempMax ?? cur.temperature)}\u00B0 L:${Math.round(cur.tempMin ?? cur.temperature)}\u00B0</div></div>`;
     }
     if (list) {
       const others = store.state.cities.filter((c) => c.id !== active?.id);
       list.innerHTML = others.map((c) => {
         const d = store.state.liveData[c.id] || {};
-        return `<div class="glass-card city-tile" data-select-city="${c.id}"><div class="city-tile-left"><div><div class="city-tile-name">${c.name}</div><div class="city-tile-sub">${c.country} • AQI ${d.aqi?.usAqi ?? 0}</div></div></div><div class="city-tile-right"><span class="city-tile-temp">${d.current ? `${Math.round(d.current.temperature)}°` : '--'}</span><button type="button" class="remove-city-btn" data-remove-city="${c.id}">×</button></div></div>`;
+        return `<div class="glass-card city-tile" data-select-city="${c.id}"><div class="city-tile-left"><div><div class="city-tile-name">${c.name}</div><div class="city-tile-sub">${c.country} • AQI ${d.aqi?.usAqi ?? 0}</div></div></div><div class="city-tile-right"><span class="city-tile-temp">${d.current ? `${Math.round(d.current.temperature)}\u00B0` : '--'}</span><button type="button" class="remove-city-btn" data-remove-city="${c.id}">×</button></div></div>`;
       }).join('');
     }
   }
