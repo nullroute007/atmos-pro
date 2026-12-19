@@ -49,6 +49,10 @@ export class TopBar {
     this.shareBtn = null;
     this.musicBtn = null;
     this.profileBtn = document.getElementById('top-avatar-btn') || document.getElementById('btn-profile');
+    this.mobileGreetingEl = document.getElementById('mobile-brand-greeting');
+    this.mobileLogoBtn = document.getElementById('mobile-brand-logo');
+    this.popoverEl = document.getElementById('mobile-tools-popover');
+    this.moreBtn = null;
 
     this.bannerEl = document.getElementById('severe-alert-banner');
     this.bannerTextEl = document.getElementById('severe-alert-text');
@@ -150,6 +154,46 @@ export class TopBar {
       if (this.bannerEl) this.bannerEl.hidden = true;
     });
 
+    if (actionsEl && !document.getElementById('btn-more-tools')) {
+      const moreBtn = document.createElement('button');
+      moreBtn.id = 'btn-more-tools';
+      moreBtn.className = 'glass-pill';
+      moreBtn.type = 'button';
+      moreBtn.title = 'More Tools';
+      moreBtn.textContent = '?';
+      actionsEl.appendChild(moreBtn);
+      this.moreBtn = moreBtn;
+    } else {
+      this.moreBtn = document.getElementById('btn-more-tools');
+    }
+    if (this.popoverEl && !this.popoverEl.dataset.populated) {
+      [this.addCityBtn, this.alertsBtn, this.musicBtn, this.voiceBtn, this.nextBgBtn, this.shareBtn]
+        .filter(Boolean)
+        .forEach((btn) => {
+          const clone = btn.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            btn.click();
+            if (this.popoverEl) this.popoverEl.hidden = true;
+          });
+          this.popoverEl.appendChild(clone);
+        });
+      this.popoverEl.dataset.populated = '1';
+    }
+    this.moreBtn?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      this.onSelectSound?.();
+      if (this.popoverEl) this.popoverEl.hidden = !this.popoverEl.hidden;
+    });
+    document.addEventListener('click', (ev) => {
+      if (this.popoverEl && !this.popoverEl.hidden && !ev.target.closest('#mobile-tools-popover') && !ev.target.closest('#btn-more-tools')) {
+        this.popoverEl.hidden = true;
+      }
+    });
+    this.mobileLogoBtn?.addEventListener('click', () => {
+      document.getElementById('brand-logo-btn')?.click();
+    });
     this.render(store.state);
   }
 
@@ -251,6 +295,11 @@ export class TopBar {
     }
 
     this.renderAvatar(state?.profile?.avatar);
+    if (this.mobileGreetingEl) {
+      const hour = new Date().getHours();
+      const greet = hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening';
+      this.mobileGreetingEl.textContent = greet + ', ' + (state?.profile?.name || 'Sidhu');
+    }
 
     const audio = state?.preferences?.audio || {};
     const musicActive = Boolean(audio.masterOn && (audio.musicOn ?? true));

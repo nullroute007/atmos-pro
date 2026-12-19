@@ -175,4 +175,121 @@ body {
     justify-content: space-around;
     gap: 4px;
   }
+}@media (max-width: 768px) {
+  .topbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    height: 56px;
+    flex-wrap: nowrap;
+  }
+
+  .mobile-brand-cluster {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .mobile-brand-logo {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .mobile-brand-greeting {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .topbar-actions .icon-circle,
+  .topbar-actions .avatar-circle,
+  .topbar-actions .gps-pill-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .gps-pill-btn span:last-child,
+  .install-pill-btn {
+    display: none;
+  }
+
+  #btn-more-tools {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .topbar-actions > :not(#btn-gps-location):not(#btn-search):not(#top-avatar-btn):not(#btn-more-tools) {
+    display: none;
+  }
+
+  .mobile-tools-popover {
+    position: fixed;
+    top: 66px;
+    right: 14px;
+    left: 14px;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 20px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: rgba(14, 24, 31, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .mobile-tools-popover[hidden] {
+    display: none;
+  }
+
+  .mobile-tools-popover .icon-circle,
+  .mobile-tools-popover .glass-pill {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
 }
