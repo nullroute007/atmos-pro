@@ -107,3 +107,17 @@ export class HeroView {
     });
   }
 }
+;(() => {
+  const orig = typeof HeroView !== 'undefined' ? HeroView.prototype.render : null;
+  if (!orig) return;
+  HeroView.prototype.render = function(state) {
+    orig.call(this, state);
+    const city = state?.cities?.find((c) => c.id === state?.activeCityId) || state?.cities?.[0];
+    const d = state?.liveData?.[city?.id] || {};
+    const unit = state?.preferences?.units || 'C';
+    const tempEl = document.getElementById('hero-temp-readout');
+    const cityEl = document.getElementById('hero-city-label');
+    if (cityEl && city?.name) cityEl.textContent = city.name;
+    if (tempEl && d?.current?.temperature != null) tempEl.textContent = Math.round(d.current.temperature) + '?' + unit;
+  };
+})();

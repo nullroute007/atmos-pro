@@ -97,3 +97,45 @@
   color: #ffffff;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
 }
+
+/* ATMOS_HERO_FOCAL_V2 */
+.hero-focal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 10px;
+}
+.hero-focal-main {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hero-city-label {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.92);
+}
+.hero-temp-readout,
+.hero-temp {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(4rem, 13vw, 6.2rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+}
+#hero-headline,
+.hero-headline {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  opacity: 0.92;
+  margin: 6px 0 0;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}

@@ -70,3 +70,25 @@
     color: #ffffff;
   }
 }
+
+/* ATMOS_HERO_FOCAL_LAYOUT_V2 */
+@media (max-width: 768px) {
+  .hero-focal-main {
+    align-items: baseline;
+    gap: 10px;
+  }
+  .hero-temp-readout,
+  .hero-temp {
+    font-size: clamp(4rem, 13vw, 6.2rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+  }
+  #hero-headline,
+  .hero-headline {
+    font-size: clamp(1.25rem, 4vw, 1.75rem);
+    font-weight: 600;
+    opacity: 0.92;
+    margin-top: 6px;
+  }
+}

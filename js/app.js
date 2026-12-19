@@ -374,7 +374,11 @@ class AtmosCore {
     const headline = document.getElementById('hero-headline');
     const summary = document.getElementById('hero-summary');
     const briefing = document.getElementById('ai-briefing-text');
-    if (headline) headline.innerHTML = (cur.headline || cur.condition || 'Live Weather').replace(' with ', '<br />with ');
+    if (headline) headline.textContent = cur.headline || cur.condition || 'Live Weather';
+    const cityEl = document.getElementById('hero-city-label');
+    const tempEl = document.getElementById('hero-temp-readout');
+    if (cityEl) cityEl.textContent = city?.name || 'Chunian';
+    if (tempEl) tempEl.textContent = `${Math.round(cur.temperature ?? 20)}?${unit}`;
     if (summary) summary.textContent = `${cur.condition} in ${city?.name || 'Chunian'}. High ${Math.round(cur.tempMax ?? cur.temperature)}°${unit}, low ${Math.round(cur.tempMin ?? cur.temperature)}°${unit}. Wind ${Math.round(cur.windSpeed)} ${unit === 'F' ? 'mph' : 'km/h'}. Rain chance ${cur.precipProb ?? 0}%.`;
     if (briefing) briefing.textContent = d.aqi?.usAqi >= 150 ? `AQI ${d.aqi.usAqi} detected — wear a mask outdoors and keep hydration steady.` : `Telemetry nominal for ${city?.name || 'Chunian'} • Humidity ${Math.round(cur.humidity)}%.`;
 
