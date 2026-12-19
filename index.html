@@ -54,6 +54,59 @@
   <link rel="stylesheet" href="styles/intro.css" />
   <link rel="stylesheet" href="styles/wave-graph.css" />
   <link rel="stylesheet" href="styles/modals.css" />
+
+  <!-- Non-Module Emergency Intro Failsafe (Head Guard) -->
+  <script>
+    (function () {
+      function forceDismissIntro() {
+        var overlay = document.getElementById('intro-overlay');
+        var shell = document.getElementById('app-shell');
+        if (shell) shell.classList.remove('is-revealing');
+        if (!overlay) return;
+        overlay.classList.add('is-done');
+        overlay.style.opacity = '0';
+        overlay.style.pointerEvents = 'none';
+        setTimeout(function () {
+          if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, 250);
+      }
+
+      window.__atmosForceDismissIntro = forceDismissIntro;
+
+      try {
+        if (
+          localStorage.getItem('atmos_skip_intro') === 'true' ||
+          localStorage.getItem('atmos_pro_skip_intro_v1') === '1'
+        ) {
+          document.documentElement.classList.add('atmos-skip-intro-immediate');
+        }
+      } catch (_) {}
+
+      function bindSkipHandlers() {
+        if (document.documentElement.classList.contains('atmos-skip-intro-immediate')) {
+          forceDismissIntro();
+        }
+        var candidates = document.querySelectorAll('#intro-skip-btn, #skip-intro-btn, [data-skip-intro]');
+        candidates.forEach(function (btn) {
+          btn.onclick = forceDismissIntro;
+        });
+        document.querySelectorAll('button').forEach(function (btn) {
+          if (/skip intro/i.test(btn.textContent || '')) {
+            btn.addEventListener('click', forceDismissIntro);
+          }
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindSkipHandlers, { once: true });
+      } else {
+        bindSkipHandlers();
+      }
+
+      // Hard 4.5s failsafe so a JS error can never trap the viewport
+      setTimeout(forceDismissIntro, 4500);
+    })();
+  </script>
 </head>
 <body>
   <!-- 5.0-Second 3D Canvas & Glass-Orb Intro Overlay -->
@@ -76,7 +129,7 @@
       </label>
     </div>
 
-    <button id="intro-skip-btn" class="glass-pill intro-skip-btn" type="button">
+    <button id="intro-skip-btn" class="glass-pill intro-skip-btn" type="button" onclick="window.__atmosForceDismissIntro && window.__atmosForceDismissIntro()">
       Skip Intro
     </button>
   </div>
@@ -213,7 +266,6 @@
         </div>
       </header>
 
-      <!-- Dismissible Live Severe Alert Banner -->
       <div id="severe-alert-banner" class="severe-alert-banner glass-card" hidden>
         <div class="severe-alert-content">
           <span class="severe-alert-tag">ALERT</span>
@@ -240,7 +292,6 @@
                 rainfall expected to be less than an inch.
               </p>
 
-              <!-- Smart AI Daily Briefing Card -->
               <div id="ai-briefing-card" class="glass-card ai-briefing-card">
                 <div class="ai-briefing-header">
                   <span class="ai-briefing-badge">AI Briefing</span>
@@ -252,7 +303,6 @@
               </div>
             </div>
 
-            <!-- 24-Hour Scrollable Timeline & Precipitation Strip -->
             <div class="hourly-strip-wrap">
               <div class="hourly-strip-header">
                 <span>24-Hour Timeline</span>
@@ -340,7 +390,6 @@
     </main>
   </div>
 
-  <!-- Slide-Out Saved Locations Drawer -->
   <div id="locations-drawer-backdrop" class="locations-drawer-backdrop" hidden>
     <aside id="locations-drawer" class="locations-drawer glass-card" aria-label="All Saved Locations">
       <div class="locations-drawer-head">
@@ -363,8 +412,8 @@
   <script type="module" src="js/app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch((err) => {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (err) {
           console.warn('ATMOS PRO: Service worker registration failed:', err);
         });
       });

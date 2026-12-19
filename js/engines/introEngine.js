@@ -1,10 +1,11 @@
 /**
  * ATMOS PRO — 5.0s 3D Canvas Weather Globe Intro Engine
- * Supports "Remember my choice / Skip intro next time" (0.3s Fast Boot)
- * with hard failsafe teardown and clean Skip Intro destruction.
+ * Unified fast-boot flag (`atmos_skip_intro` + legacy `atmos_pro_skip_intro_v1`)
+ * with safe DOM guards and hard failsafe teardown.
  */
 
-const FAST_BOOT_STORAGE_KEY = 'atmos_pro_skip_intro_v1';
+const SKIP_INTRO_KEY = 'atmos_skip_intro';
+const LEGACY_SKIP_KEY = 'atmos_pro_skip_intro_v1';
 
 export class IntroEngine {
   constructor({ onUnlockAudio, onThunderCue, onWaveDraw, onComplete } = {}) {
@@ -36,7 +37,10 @@ export class IntroEngine {
 
   static isFastBootEnabled() {
     try {
-      return localStorage.getItem(FAST_BOOT_STORAGE_KEY) === '1';
+      return (
+        localStorage.getItem(SKIP_INTRO_KEY) === 'true' ||
+        localStorage.getItem(LEGACY_SKIP_KEY) === '1'
+      );
     } catch {
       return false;
     }
@@ -44,7 +48,8 @@ export class IntroEngine {
 
   static setFastBootEnabled(enabled) {
     try {
-      localStorage.setItem(FAST_BOOT_STORAGE_KEY, enabled ? '1' : '0');
+      localStorage.setItem(SKIP_INTRO_KEY, enabled ? 'true' : 'false');
+      localStorage.setItem(LEGACY_SKIP_KEY, enabled ? '1' : '0');
     } catch {
       // Ignore storage errors
     }
@@ -61,8 +66,10 @@ export class IntroEngine {
     this.soundBtn?.addEventListener('click', () => {
       try {
         this.onUnlockAudio?.();
-        this.soundBtn.textContent = 'Sound Enabled';
-        this.soundBtn.disabled = true;
+        if (this.soundBtn) {
+          this.soundBtn.textContent = 'Sound Enabled';
+          this.soundBtn.disabled = true;
+        }
       } catch {
         // Ignore audio unlock errors
       }
@@ -93,7 +100,8 @@ export class IntroEngine {
     const id = setTimeout(() => {
       try {
         fn();
-      } catch {
+      } catch (err) {
+        console.error('ATMOS PRO intro timer error:', err);
         this.destroy();
       }
     }, delayMs);
@@ -204,8 +212,14 @@ export class IntroEngine {
   }
 
   play({ mode = 'full' } = {}) {
+    this.overlay = document.getElementById('intro-overlay');
+    if (!this.overlay && mode !== 'replay') {
+      this.destroy();
+      return;
+    }
+
     if (this.prefersReducedMotion || (mode === 'full' && IntroEngine.isFastBootEnabled())) {
-      this.schedule(() => this.destroy(), 300);
+      this.schedule(() => this.destroy(), 250);
       return;
     }
 
@@ -254,7 +268,7 @@ export class IntroEngine {
       this.onWaveDraw?.({ durationMs: t(1500) });
     }, t(3500));
 
-    this.failsafeId = setTimeout(() => this.destroy(), t(5250));
+    this.failsafeId = setTimeout(() => this.destroy(), t(4500));
   }
 
   triggerTipOrb(durationMs = 1500) {
@@ -289,8 +303,12 @@ export class IntroEngine {
     this.shell?.classList.remove('is-revealing');
     document.getElementById('intro-overlay')?.remove();
     this.overlay = null;
-    this.onWaveDraw?.({ durationMs: 0 });
-    this.onComplete?.();
+    try {
+      this.onWaveDraw?.({ durationMs: 0 });
+    } catch (_) {}
+    try {
+      this.onComplete?.();
+    } catch (_) {}
   }
 
   static animateOdometer(el, targetValue, { duration = 1100, suffix = '', decimals = 0 } = {}) {

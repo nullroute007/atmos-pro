@@ -17,6 +17,15 @@ import { ExtendedTab } from './ui/extendedTab.js';
 import { SettingsTab } from './ui/settingsTab.js';
 import { Modals } from './ui/modals.js';
 
+function safeRun(label, fn) {
+  try {
+    return fn();
+  } catch (err) {
+    console.error(`ATMOS PRO [${label}]:`, err);
+    return undefined;
+  }
+}
+
 class AtmosApp {
   constructor() {
     this.deferredInstallPrompt = null;
@@ -26,18 +35,18 @@ class AtmosApp {
     this.particles = new ParticleEngine('weather-particles-canvas');
 
     this.topBar = new TopBar({
-      onSelectSound: () => this.audio.playClick(),
-      onOpenModal: (type) => this.modals.open(type),
-      onVoiceBriefing: () => this.triggerVoiceBriefing(),
-      onNextBackdrop: () => this.background.nextBackdrop(),
-      onToggleMusic: () => this.toggleMusic(),
-      onUseMyLocation: () => this.detectAndPinCurrentLocation(),
-      onInstallApp: () => this.promptPwaInstall()
+      onSelectSound: () => safeRun('audio.playClick', () => this.audio.playClick?.()),
+      onOpenModal: (type) => safeRun('modals.open', () => this.modals.open?.(type)),
+      onVoiceBriefing: () => safeRun('voice', () => this.triggerVoiceBriefing()),
+      onNextBackdrop: () => safeRun('bg.next', () => this.background.nextBackdrop?.()),
+      onToggleMusic: () => safeRun('music', () => this.toggleMusic()),
+      onUseMyLocation: () => safeRun('gps', () => this.detectAndPinCurrentLocation()),
+      onInstallApp: () => safeRun('pwa.install', () => this.promptPwaInstall())
     });
 
     this.sidebarNav = new SidebarNav({
-      onSelectSound: () => this.audio.playClick(),
-      onTabChange: (tab) => this.handleTabChange(tab)
+      onSelectSound: () => safeRun('audio.playClick', () => this.audio.playClick?.()),
+      onTabChange: (tab) => safeRun('tabChange', () => this.handleTabChange(tab))
     });
 
     this.heroView = new HeroView();
@@ -47,26 +56,26 @@ class AtmosApp {
       onRemoveCity: (id) => this.removeCity(id),
       onShareCity: (id) => this.shareCitySnapshot(id),
       onReorderCities: (fromId, toId) => this.reorderCities(fromId, toId),
-      onOpenModal: (type) => this.modals.open(type),
-      onUseMyLocation: () => this.detectAndPinCurrentLocation()
+      onOpenModal: (type) => safeRun('modals.open', () => this.modals.open?.(type)),
+      onUseMyLocation: () => safeRun('gps', () => this.detectAndPinCurrentLocation())
     });
 
     this.radarTab = new RadarTab();
     this.aqiLabTab = new AqiLabTab();
     this.extendedTab = new ExtendedTab();
     this.settingsTab = new SettingsTab({
-      onReplayIntro: () => this.intro.play({ mode: 'replay' }),
-      onToggleParticles: (enabled) => this.particles.setEnabled(enabled)
+      onReplayIntro: () => safeRun('intro.replay', () => this.intro.play({ mode: 'replay' })),
+      onToggleParticles: (enabled) => safeRun('particles.toggle', () => this.particles.setEnabled(enabled))
     });
     this.modals = new Modals({
-      onUseMyLocation: () => this.detectAndPinCurrentLocation()
+      onUseMyLocation: () => safeRun('gps', () => this.detectAndPinCurrentLocation())
     });
 
     this.intro = new IntroEngine({
-      onUnlockAudio: () => this.audio.unlock(),
-      onThunderCue: () => this.audio.playThunder(),
-      onWaveDraw: ({ durationMs }) => this.waveGraph.animateDraw(durationMs),
-      onComplete: () => this.onIntroComplete()
+      onUnlockAudio: () => safeRun('audio.unlock', () => this.audio.unlock?.()),
+      onThunderCue: () => safeRun('audio.thunder', () => this.audio.playThunder?.()),
+      onWaveDraw: ({ durationMs }) => safeRun('wave.draw', () => this.waveGraph.animateDraw?.(durationMs)),
+      onComplete: () => safeRun('intro.complete', () => this.onIntroComplete())
     });
   }
 
@@ -132,10 +141,12 @@ class AtmosApp {
           timezone
         };
 
-        store.upsertCityToFront?.(gpsCity) ?? store.setActiveCity(gpsCity.id);
+        store.upsertCityToFront?.(gpsCity) ?? store.setActiveCity?.(gpsCity.id);
         this.topBar.setGpsLoading(false);
         this.topBar.showToast(`Pinned: ${name}`);
-        await store.refreshAllWeather?.();
+        if (typeof store.refreshAllWeather === 'function') {
+          await store.refreshAllWeather().catch(() => {});
+        }
         this.renderAll();
       },
       () => {
@@ -147,19 +158,20 @@ class AtmosApp {
   }
 
   async shareCitySnapshot(cityId) {
-    const city = store.state.cities.find((c) => c.id === cityId) || store.getActiveCity();
-    const data = store.state.liveData[city?.id] || {};
+    const cities = store.state?.cities || [];
+    const city = cities.find((c) => c.id === cityId) || store.getActiveCity?.();
+    const data = store.state?.liveData?.[city?.id] || {};
     const status = await ExportEngine.shareOrDownloadSnapshot({
       city,
       current: data.current,
       aqi: data.aqi,
-      unit: store.state.preferences?.units || 'C'
+      unit: store.state?.preferences?.units || 'C'
     });
     this.topBar.showToast(status === 'shared' ? 'Snapshot shared' : 'Snapshot PNG downloaded');
   }
 
   selectCity(cityId) {
-    store.setActiveCity(cityId);
+    store.setActiveCity?.(cityId);
     this.renderAll();
   }
 
@@ -174,18 +186,18 @@ class AtmosApp {
   }
 
   toggleMusic() {
-    const audio = store.state.preferences?.audio || {};
+    const audio = store.state?.preferences?.audio || {};
     const next = !(audio.masterOn && (audio.musicOn ?? true));
     store.updateAudioPrefs?.({ masterOn: true, musicOn: next });
-    this.audio.setMusicEnabled(next);
+    this.audio.setMusicEnabled?.(next);
     this.topBar.render(store.state);
   }
 
   triggerVoiceBriefing() {
-    const city = store.getActiveCity();
-    const data = store.state.liveData[city?.id];
-    const lang = store.state.preferences?.audio?.voiceLang || 'en-US';
-    this.voice.speakBriefing({ city, data, lang });
+    const city = store.getActiveCity?.();
+    const data = store.state?.liveData?.[city?.id];
+    const lang = store.state?.preferences?.audio?.voiceLang || 'en-US';
+    this.voice.speakBriefing?.({ city, data, lang });
   }
 
   handleTabChange(tab) {
@@ -197,43 +209,48 @@ class AtmosApp {
   }
 
   renderAll() {
-    const state = store.state;
-    const city = store.getActiveCity();
-    const data = state.liveData[city?.id] || {};
-    const alerts = evaluateSevereAlerts({ city, data });
+    const state = store.state || {};
+    const city = store.getActiveCity?.();
+    const data = state.liveData?.[city?.id] || {};
+    const alerts = safeRun('alerts', () => evaluateSevereAlerts({ city, data })) || [];
 
-    this.background.applyWeatherTheme(data.current?.weatherCode ?? 95);
-    this.particles.updateWeather({
-      code: data.current?.weatherCode ?? 0,
-      isDay: data.current?.isDay ?? true,
-      humidity: data.current?.humidity ?? 60,
-      temp: data.current?.temperature ?? 20,
-      unit: state.preferences?.units || 'C'
-    });
+    safeRun('background', () => this.background.applyWeatherTheme?.(data.current?.weatherCode ?? 95));
+    safeRun('particles', () =>
+      this.particles.updateWeather({
+        code: data.current?.weatherCode ?? 0,
+        isDay: data.current?.isDay ?? true,
+        humidity: data.current?.humidity ?? 60,
+        temp: data.current?.temperature ?? 20,
+        unit: state.preferences?.units || 'C'
+      })
+    );
 
-    this.topBar.render(state, alerts);
-    this.heroView.render(state);
-    this.waveGraph.render(state);
-    this.cityStack.render(state);
-    this.aqiLabTab.render(state);
-    this.extendedTab.render(state);
-    this.settingsTab.render(state);
+    safeRun('topBar.render', () => this.topBar.render(state, alerts));
+    safeRun('heroView.render', () => this.heroView.render(state));
+    safeRun('waveGraph.render', () => this.waveGraph.render(state));
+    safeRun('cityStack.render', () => this.cityStack.render(state));
+    safeRun('aqiLabTab.render', () => this.aqiLabTab.render(state));
+    safeRun('extendedTab.render', () => this.extendedTab.render(state));
+    safeRun('settingsTab.render', () => this.settingsTab.render(state));
   }
 
   async init() {
-    this.bindPwaInstall();
-    this.topBar.init();
-    this.sidebarNav.init();
-    this.modals.init();
-    this.background.init();
-    this.particles.init();
-    this.intro.init();
+    safeRun('bindPwaInstall', () => this.bindPwaInstall());
+    safeRun('topBar.init', () => this.topBar.init());
+    safeRun('sidebarNav.init', () => this.sidebarNav.init());
+    safeRun('modals.init', () => this.modals.init());
+    safeRun('background.init', () => this.background.init());
+    safeRun('particles.init', () => this.particles.init());
+    safeRun('intro.init', () => this.intro.init());
 
     this.renderAll();
-    this.intro.play({ mode: 'full' });
+
+    safeRun('intro.play', () => this.intro.play({ mode: 'full' }));
 
     if (typeof store.refreshAllWeather === 'function') {
-      await store.refreshAllWeather();
+      await store.refreshAllWeather().catch((err) => {
+        console.error('ATMOS PRO [refreshAllWeather]:', err);
+      });
       this.renderAll();
     }
   }
