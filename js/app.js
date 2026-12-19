@@ -5,7 +5,7 @@ import { BackgroundEngine } from './engines/backgroundEngine.js';
 class AtmosCore {
   constructor() {
     this.audio = new AudioEngine();
-    this.background = new BackgroundEngine({ intervalMs: 2000 });
+    this.background = new BackgroundEngine({ intervalMs: 10000 });
     this.deferredInstall = null;
     this.dismissedAlert = '';
     this.radarMap = null;
@@ -16,6 +16,42 @@ class AtmosCore {
     this.activeLayer = 'radar';
     this.pendingAvatar = '';
     this.toastTimer = null;
+    this.particlesReady = false;
+  }
+
+  runWhenIdle(fn) {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 1500 });
+    else setTimeout(fn, 120);
+  }
+
+  initDeferredParticles() {
+    if (this.particlesReady) return;
+    this.particlesReady = true;
+    const canvas = document.getElementById('weather-particles-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    const drops = Array.from({ length: 28 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      len: 8 + Math.random() * 14,
+      speed: 5 + Math.random() * 6
+    }));
+    const tick = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(207, 250, 254, 0.22)';
+      ctx.lineWidth = 1;
+      for (const d of drops) {
+        ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 1.5, d.y + d.len); ctx.stroke();
+        d.y += d.speed; d.x -= 1.5;
+        if (d.y > canvas.height) { d.y = -d.len; d.x = Math.random() * canvas.width; }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   getActiveTheme() {
@@ -225,7 +261,7 @@ class AtmosCore {
   switchTab(tab) {
     document.querySelectorAll('.nav-btn[data-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('is-active', p.id === `tab-${tab}`));
-    if (tab === 'radar') this.initRadar();
+    if (tab === 'radar') this.runWhenIdle(() => this.initRadar());
     if (tab === 'aqi') this.renderAqiTab();
     if (tab === 'extended') this.renderExtendedTab();
     if (tab === 'settings') this.renderSettingsTab();
@@ -286,9 +322,9 @@ class AtmosCore {
         </div>
       </div>
       <div class="glass-card">
-        <h3>Backdrop Rotation (2s / 520 HD)</h3>
+        <h3>Backdrop Rotation (10s / WebP)</h3>
         <div style="display:flex;gap:8px;margin-top:12px">
-          <button type="button" class="glass-pill chip-btn ${!paused ? 'is-active' : ''}" data-bg-rot="play">Auto 2s</button>
+          <button type="button" class="glass-pill chip-btn ${!paused ? 'is-active' : ''}" data-bg-rot="play">Auto 10s</button>
           <button type="button" class="glass-pill chip-btn ${paused ? 'is-active' : ''}" data-bg-rot="pause">Pause</button>
         </div>
       </div>
@@ -420,7 +456,7 @@ class AtmosCore {
       if (rotBtn) {
         const pause = rotBtn.dataset.bgRot === 'pause';
         this.background.setPaused(pause);
-        this.toast(pause ? 'Backdrop auto-rotation paused' : 'Backdrop auto-rotation active (2s)');
+        this.toast(pause ? 'Backdrop auto-rotation paused' : 'Backdrop auto-rotation active (10s)');
         this.renderSettingsTab();
         return;
       }
@@ -483,6 +519,7 @@ class AtmosCore {
     this.bindEvents();
     this.renderAll();
     this.background.startAutoRotate(() => this.getActiveTheme());
+    this.runWhenIdle(() => this.initDeferredParticles());
     requestAnimationFrame(() => document.getElementById('app-shell')?.classList.add('is-entered'));
     await store.refreshAllWeather().catch(() => {});
     this.renderAll();

@@ -1,15 +1,20 @@
-﻿import { fetchAirQuality } from './api/airQuality.js';
+﻿import { fetchAirQualityBatch, getCachedAirQualityBatch } from './api/airQuality.js';
+import { fetchForecastBatch, getCachedForecastBatch } from './api/openMeteo.js';
+
 const STORAGE_VER = 'atmos_pro_v5';
 const STORAGE_KEY = 'atmos_pro_state_v5';
 const memoryFallback = new Map();
+
 function safeGetStorage(key) { try { return window.localStorage.getItem(key); } catch { return memoryFallback.get(key) ?? null; } }
 function safeSetStorage(key, value) { try { window.localStorage.setItem(key, value); } catch { memoryFallback.set(key, value); } }
+
 const DEFAULT_CITIES = [
   { id: 'chunian', name: 'Chunian', country: 'PK', lat: 30.96, lon: 73.98, timezone: 'Asia/Karachi' },
   { id: 'lahore', name: 'Lahore', country: 'PK', lat: 31.5204, lon: 74.3587, timezone: 'Asia/Karachi' },
   { id: 'karachi', name: 'Karachi', country: 'PK', lat: 24.8607, lon: 67.0011, timezone: 'Asia/Karachi' },
   { id: 'london', name: 'London', country: 'GB', lat: 51.5072, lon: -0.1276, timezone: 'Europe/London' }
 ];
+
 function weatherConditionFromCode(code = 0) {
   if ([95, 96, 99].includes(code)) return { condition: 'Thunderstorm', headline: 'Storm with Heavy Rain' };
   if ([61, 63, 65, 80, 81, 82].includes(code)) return { condition: 'Rain Showers', headline: 'Rain Showers Ahead' };
@@ -19,9 +24,17 @@ function weatherConditionFromCode(code = 0) {
   if ([1, 2, 3].includes(code)) return { condition: 'Partly Cloudy', headline: 'Partly Cloudy Skies' };
   return { condition: 'Clear Sky', headline: 'Clear & Calm' };
 }
+
 function createDefaultState() {
-  return { activeCityId: DEFAULT_CITIES[0].id, cities: [...DEFAULT_CITIES], liveData: {}, profile: { name: 'Sidhu', avatar: '' }, preferences: { units: 'C', particlesEnabled: true, audio: { masterOn: true, musicOn: true, voiceLang: 'en-US' } } };
+  return {
+    activeCityId: DEFAULT_CITIES[0].id,
+    cities: [...DEFAULT_CITIES],
+    liveData: {},
+    profile: { name: 'Sidhu', avatar: '' },
+    preferences: { units: 'C', particlesEnabled: true, audio: { masterOn: true, musicOn: true, voiceLang: 'en-US' } }
+  };
 }
+
 function loadInitialState() {
   const fallback = createDefaultState();
   if (safeGetStorage('atmos_ver') !== STORAGE_VER) {
@@ -35,11 +48,75 @@ function loadInitialState() {
     const parsed = JSON.parse(raw);
     const cities = Array.isArray(parsed?.cities) && parsed.cities.length ? parsed.cities : fallback.cities;
     const activeCityId = cities.some((c) => c.id === parsed?.activeCityId) ? parsed.activeCityId : cities[0].id;
-    return { ...fallback, ...parsed, cities, activeCityId, liveData: parsed?.liveData && typeof parsed.liveData === 'object' ? parsed.liveData : {}, profile: { ...fallback.profile, ...(parsed?.profile || {}) }, preferences: { ...fallback.preferences, ...(parsed?.preferences || {}), audio: { ...fallback.preferences.audio, ...(parsed?.preferences?.audio || {}) } } };
+    return {
+      ...fallback, ...parsed, cities, activeCityId,
+      liveData: parsed?.liveData && typeof parsed.liveData === 'object' ? parsed.liveData : {},
+      profile: { ...fallback.profile, ...(parsed?.profile || {}) },
+      preferences: { ...fallback.preferences, ...(parsed?.preferences || {}), audio: { ...fallback.preferences.audio, ...(parsed?.preferences?.audio || {}) } }
+    };
   } catch { return fallback; }
 }
+
+function applyBatchToState(state, cities, forecastMap, aqiMap) {
+  cities.forEach((city) => {
+    const forecastRes = forecastMap[city.id];
+    const aqiData = aqiMap[city.id];
+    if (!forecastRes?.current) {
+      if (aqiData) state.liveData[city.id] = { ...(state.liveData[city.id] || {}), aqi: aqiData };
+      return;
+    }
+    const code = Number(forecastRes.current.weather_code ?? 0);
+    const meta = weatherConditionFromCode(code);
+    const daily = (forecastRes.daily?.time || []).map((dateStr, idx) => ({
+      date: dateStr,
+      day: idx === 0 ? 'Today' : new Date(`${dateStr}T12:00:00`).toLocaleDateString([], { weekday: 'short' }),
+      weatherCode: Number(forecastRes.daily?.weather_code?.[idx] ?? code),
+      tempMax: Number(forecastRes.daily?.temperature_2m_max?.[idx] ?? forecastRes.current.temperature_2m),
+      tempMin: Number(forecastRes.daily?.temperature_2m_min?.[idx] ?? forecastRes.current.temperature_2m),
+      precipProb: Number(forecastRes.daily?.precipitation_probability_max?.[idx] ?? 0),
+      sunrise: forecastRes.daily?.sunrise?.[idx] || '',
+      sunset: forecastRes.daily?.sunset?.[idx] || ''
+    }));
+    const hourly = (forecastRes.hourly?.time || []).slice(0, 24).map((iso, idx) => ({
+      time: iso,
+      label: new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      temp: Number(forecastRes.hourly?.temperature_2m?.[idx] ?? forecastRes.current.temperature_2m),
+      precipProb: Number(forecastRes.hourly?.precipitation_probability?.[idx] ?? 0),
+      weatherCode: Number(forecastRes.hourly?.weather_code?.[idx] ?? code)
+    }));
+    const prev = state.liveData[city.id] || {};
+    state.liveData[city.id] = {
+      ...prev,
+      updatedAt: Date.now(),
+      current: {
+        temperature: Number(forecastRes.current.temperature_2m),
+        humidity: Number(forecastRes.current.relative_humidity_2m ?? 60),
+        windSpeed: Number(forecastRes.current.wind_speed_10m ?? 0),
+        weatherCode: code,
+        isDay: Boolean(forecastRes.current.is_day ?? 1),
+        uvIndex: Number(aqiData?.uvIndex ?? forecastRes.current.uv_index ?? 0),
+        precipProb: Number(daily[0]?.precipProb ?? 0),
+        tempMax: Number(daily[0]?.tempMax ?? forecastRes.current.temperature_2m),
+        tempMin: Number(daily[0]?.tempMin ?? forecastRes.current.temperature_2m),
+        condition: meta.condition,
+        headline: meta.headline
+      },
+      hourly,
+      daily,
+      aqi: aqiData || prev.aqi || { usAqi: 0, pm25: 0, pm10: 0, ozone: 0, uvIndex: 0, pollen: { level: 'Low' } },
+      alerts: prev.alerts || []
+    };
+  });
+}
+
 class Store {
-  constructor() { this.state = loadInitialState(); this.listeners = new Set(); }
+  constructor() { this.state = loadInitialState(); this.listeners = new Set(); this.hydrateFromSessionCache(); }
+  hydrateFromSessionCache() {
+    const unit = this.state.preferences?.units || 'C';
+    const cachedWx = getCachedForecastBatch(this.state.cities, unit);
+    const cachedAqi = getCachedAirQualityBatch(this.state.cities);
+    if (cachedWx || cachedAqi) applyBatchToState(this.state, this.state.cities, cachedWx || {}, cachedAqi || {});
+  }
   subscribe(listener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
   persist() { safeSetStorage('atmos_ver', STORAGE_VER); safeSetStorage(STORAGE_KEY, JSON.stringify({ activeCityId: this.state.activeCityId, cities: this.state.cities, profile: this.state.profile, preferences: this.state.preferences })); }
   emit() { this.persist(); this.listeners.forEach((fn) => { try { fn(this.state); } catch {} }); }
@@ -50,29 +127,15 @@ class Store {
   reorderCities(fromId, toId) { const list = [...this.state.cities]; const f = list.findIndex((c) => c.id === fromId); const t = list.findIndex((c) => c.id === toId); if (f === -1 || t === -1 || f === t) return; const [m] = list.splice(f, 1); list.splice(t, 0, m); this.state.cities = list; this.emit(); }
   updateProfile(patch = {}) { this.state.profile = { ...this.state.profile, ...patch }; this.emit(); }
   updateAudioPrefs(patch = {}) { this.state.preferences.audio = { ...this.state.preferences.audio, ...patch }; this.emit(); }
-  async refreshCityWeather(city) {
-    if (!city) return;
-    const unit = this.state.preferences?.units === 'F' ? 'fahrenheit' : 'celsius';
-    const windUnit = this.state.preferences?.units === 'F' ? 'mph' : 'kmh';
-    const forecastUrl = new URL('https://api.open-meteo.com/v1/forecast');
-    forecastUrl.searchParams.set('latitude', String(city.lat));
-    forecastUrl.searchParams.set('longitude', String(city.lon));
-    forecastUrl.searchParams.set('temperature_unit', unit);
-    forecastUrl.searchParams.set('wind_speed_unit', windUnit);
-    forecastUrl.searchParams.set('current', 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day,uv_index');
-    forecastUrl.searchParams.set('hourly', 'temperature_2m,precipitation_probability,weather_code');
-    forecastUrl.searchParams.set('daily', 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset');
-    forecastUrl.searchParams.set('timezone', city.timezone || 'auto');
-    forecastUrl.searchParams.set('forecast_days', '14');
-    const [forecastRes, aqiData] = await Promise.all([fetch(forecastUrl.toString()).then((r) => (r.ok ? r.json() : null)), fetchAirQuality({ lat: city.lat, lon: city.lon, timezone: city.timezone || 'auto' }).catch(() => null)]);
-    if (!forecastRes?.current) return;
-    const code = Number(forecastRes.current.weather_code ?? 0);
-    const meta = weatherConditionFromCode(code);
-    const daily = (forecastRes.daily?.time || []).map((dateStr, idx) => ({ date: dateStr, day: idx === 0 ? 'Today' : new Date(`${dateStr}T12:00:00`).toLocaleDateString([], { weekday: 'short' }), weatherCode: Number(forecastRes.daily?.weather_code?.[idx] ?? code), tempMax: Number(forecastRes.daily?.temperature_2m_max?.[idx] ?? forecastRes.current.temperature_2m), tempMin: Number(forecastRes.daily?.temperature_2m_min?.[idx] ?? forecastRes.current.temperature_2m), precipProb: Number(forecastRes.daily?.precipitation_probability_max?.[idx] ?? 0), sunrise: forecastRes.daily?.sunrise?.[idx] || '', sunset: forecastRes.daily?.sunset?.[idx] || '' }));
-    const hourly = (forecastRes.hourly?.time || []).slice(0, 24).map((iso, idx) => ({ time: iso, label: new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), temp: Number(forecastRes.hourly?.temperature_2m?.[idx] ?? forecastRes.current.temperature_2m), precipProb: Number(forecastRes.hourly?.precipitation_probability?.[idx] ?? 0), weatherCode: Number(forecastRes.hourly?.weather_code?.[idx] ?? code) }));
-    const prev = this.state.liveData[city.id] || {};
-    this.state.liveData[city.id] = { ...prev, updatedAt: Date.now(), current: { temperature: Number(forecastRes.current.temperature_2m), humidity: Number(forecastRes.current.relative_humidity_2m ?? 60), windSpeed: Number(forecastRes.current.wind_speed_10m ?? 0), weatherCode: code, isDay: Boolean(forecastRes.current.is_day ?? 1), uvIndex: Number(aqiData?.uvIndex ?? forecastRes.current.uv_index ?? 0), precipProb: Number(daily[0]?.precipProb ?? 0), tempMax: Number(daily[0]?.tempMax ?? forecastRes.current.temperature_2m), tempMin: Number(daily[0]?.tempMin ?? forecastRes.current.temperature_2m), condition: meta.condition, headline: meta.headline }, hourly, daily, aqi: aqiData || prev.aqi || { usAqi: 0, pm25: 0, pm10: 0, pollen: { level: 'Low' } }, alerts: prev.alerts || [] };
+  async refreshCityWeather(city) { if (!city) return; await this.refreshAllWeather(); }
+  async refreshAllWeather() {
+    const cities = this.state.cities || [];
+    if (!cities.length) return;
+    const unit = this.state.preferences?.units || 'C';
+    const [wxRes, aqiRes] = await Promise.allSettled([fetchForecastBatch(cities, unit), fetchAirQualityBatch(cities)]);
+    applyBatchToState(this.state, cities, wxRes.status === 'fulfilled' ? wxRes.value : {}, aqiRes.status === 'fulfilled' ? aqiRes.value : {});
+    this.emit();
   }
-  async refreshAllWeather() { await Promise.allSettled(this.state.cities.map((city) => this.refreshCityWeather(city))); this.emit(); }
 }
+
 export const store = new Store();

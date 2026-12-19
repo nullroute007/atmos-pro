@@ -1,45 +1,67 @@
-/**
- * ATMOS PRO — Global Air Quality API Client (Open-Meteo)
- * Requests only globally supported variables (`us_aqi,pm10,pm2_5,ozone,uv_index`)
- * so non-European regions never trigger 400 Bad Request errors.
+﻿/**
+ * ATMOS PRO — Batched Open-Meteo Air Quality Client with sessionStorage 0ms Cache
  */
 
-const GLOBAL_AQI_PARAMS = 'us_aqi,pm10,pm2_5,ozone,uv_index';
+const CACHE_TTL_MS = 10 * 60 * 1000;
 
-export async function fetchAirQuality({ lat, lon, timezone = 'auto' } = {}) {
-  if (typeof lat !== 'number' || typeof lon !== 'number') {
-    throw new Error('fetchAirQuality requires numeric lat and lon');
+function readSessionCache(key) {
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || Date.now() - parsed.ts > CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch {
+    return null;
   }
+}
+
+function writeSessionCache(key, data) {
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch {}
+}
+
+export function getCachedAirQualityBatch(cities = []) {
+  if (!cities.length) return null;
+  const key = `atmos_aqi_batch_${cities.map((c) => c.id).join(',')}`;
+  return readSessionCache(key);
+}
+
+export async function fetchAirQualityBatch(cities = []) {
+  if (!cities.length) return {};
+  const key = `atmos_aqi_batch_${cities.map((c) => c.id).join(',')}`;
 
   const url = new URL('https://air-quality-api.open-meteo.com/v1/air-quality');
-  url.searchParams.set('latitude', String(lat));
-  url.searchParams.set('longitude', String(lon));
-  url.searchParams.set('current', GLOBAL_AQI_PARAMS);
-  url.searchParams.set('timezone', timezone || 'auto');
+  url.searchParams.set('latitude', cities.map((c) => Number(c.lat).toFixed(4)).join(','));
+  url.searchParams.set('longitude', cities.map((c) => Number(c.lon).toFixed(4)).join(','));
+  url.searchParams.set('current', 'us_aqi,pm10,pm2_5,ozone,uv_index');
+  url.searchParams.set('timezone', 'auto');
 
-  const response = await fetch(url.toString(), { cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error(`Open-Meteo AQI request failed: ${response.status}`);
-  }
+  const res = await fetch(url.toString());
+  if (!res.ok) throw new Error(`Open-Meteo AQI batch HTTP ${res.status}`);
+  const payload = await res.json();
+  const rows = Array.isArray(payload) ? payload : [payload];
 
-  const payload = await response.json();
-  const current = payload?.current || {};
+  const mapped = {};
+  cities.forEach((city, idx) => {
+    const cur = rows[idx]?.current;
+    if (!cur) return;
+    mapped[city.id] = {
+      usAqi: Number(cur.us_aqi ?? 0),
+      pm25: Number(cur.pm2_5 ?? 0),
+      pm10: Number(cur.pm10 ?? 0),
+      ozone: Number(cur.ozone ?? 0),
+      uvIndex: Number(cur.uv_index ?? 0),
+      pollen: { level: 'Low' }
+    };
+  });
 
-  return {
-    usAqi: Number(current.us_aqi ?? 0),
-    pm25: Number(current.pm2_5 ?? 0),
-    pm10: Number(current.pm10 ?? 0),
-    ozone: Number(current.ozone ?? 0),
-    uvIndex: Number(current.uv_index ?? 0),
-    pollen: {
-      grass: 0,
-      birch: 0,
-      alder: 0,
-      ragweed: 0,
-      mugwort: 0,
-      olive: 0,
-      level: 'Low'
-    },
-    raw: payload
-  };
+  writeSessionCache(key, mapped);
+  return mapped;
+}
+
+export async function fetchAirQuality({ lat, lon, timezone = 'auto' }) {
+  const batch = await fetchAirQualityBatch([{ id: 'single', lat, lon, timezone }]);
+  return batch.single || { usAqi: 0, pm25: 0, pm10: 0, ozone: 0, uvIndex: 0, pollen: { level: 'Low' } };
 }

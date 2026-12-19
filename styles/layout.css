@@ -1,8 +1,8 @@
 ﻿*, *::before, *::after { box-sizing: border-box; }
 .app-shell { position: relative; min-height: 100dvh; width: 100%; display: block; overflow-x: clip; }
-.bg-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transform: translateZ(0); }
 .bg-image, .bg-vignette, .bg-lightning-overlay, .weather-particles-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.bg-image { background-size: cover; background-position: center; transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.bg-image { background-size: cover; background-position: center; transition: opacity 0.65s ease-out; transform: translateZ(0); will-change: opacity; }
 .bg-image--primary { opacity: 1; }
 .bg-image--secondary { opacity: 0; }
 .bg-lightning-overlay { opacity: 0; background: rgba(186, 230, 253, 0.25); pointer-events: none; }
@@ -10,15 +10,15 @@
 .sidebar {
   position: fixed; top: 0; left: 0; bottom: 0; height: 100dvh; width: 76px; z-index: 100;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 10px;
-  background: rgba(10, 20, 27, 0.62); border-right: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  background: rgba(10, 20, 27, 0.66); border-right: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transform: translateZ(0); will-change: transform;
 }
 .sidebar-nav { display: flex; flex-direction: column; gap: 10px; }
 
 .workspace {
   position: relative; z-index: 5; margin-left: 84px; min-width: 0; min-height: 100dvh;
   display: flex; flex-direction: column; padding: 18px 26px 40px;
-  overflow-x: clip; -webkit-overflow-scrolling: touch;
+  overflow-x: clip; -webkit-overflow-scrolling: touch; transform: translateZ(0);
 }
 
 .topbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 16px; }
@@ -43,7 +43,7 @@
   .topbar-actions { gap: 6px; flex-shrink: 0; }
   .gps-pill-btn span:last-child, .install-pill-btn, .topbar-actions > :not(#btn-gps-location):not(#btn-search):not(#top-avatar-btn):not(#btn-more-tools) { display: none; }
   #btn-more-tools { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; font-size: 15px; font-weight: 700; }
-  .mobile-tools-popover { position: fixed; top: 60px; left: 14px; right: 14px; z-index: 9999; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 20px; overflow-x: auto; background: rgba(14, 24, 31, 0.92); border: 1px solid rgba(255,255,255,0.22); backdrop-filter: blur(22px); }
+  .mobile-tools-popover { position: fixed; top: 60px; left: 14px; right: 14px; z-index: 9999; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 20px; overflow-x: auto; background: rgba(14, 24, 31, 0.92); border: 1px solid rgba(255,255,255,0.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transform: translateZ(0); }
   .mobile-tools-popover[hidden] { display: none !important; }
   .dashboard-grid, .extended-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .sidebar { position: fixed; left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); top: auto; width: auto; height: 64px; flex-direction: row; justify-content: space-around; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); z-index: 120; }
