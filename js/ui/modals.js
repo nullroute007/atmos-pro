@@ -1,276 +1,265 @@
 import { store } from '../state.js';
-import { searchCities } from '../api/geocoding.js';
-import { formatTemp, formatWind } from '../utils/formatters.js';
-import { getConditionLabel } from '../utils/weatherCopy.js';
-import { generateLifestyleInsights } from '../utils/lifestyleAdvisor.js';
-import { generateWeatherCardPNG } from '../engines/exportEngine.js';
 import { DEFAULT_AVATAR_SVG } from './topBar.js';
+import { generateLifestyleInsights, evaluateSevereAlerts } from '../utils/lifestyleAdvisor.js';
 
-export class ModalsManager {
-  constructor({ onCityAdded, onSelectSound } = {}) {
+const QUICK_CITIES = [
+  { id: 'chunian', name: 'Chunian', country: 'PK', lat: 30.96, lon: 73.98, timezone: 'Asia/Karachi' },
+  { id: 'lahore', name: 'Lahore', country: 'PK', lat: 31.5204, lon: 74.3587, timezone: 'Asia/Karachi' },
+  { id: 'karachi', name: 'Karachi', country: 'PK', lat: 24.8607, lon: 67.0011, timezone: 'Asia/Karachi' },
+  { id: 'islamabad', name: 'Islamabad', country: 'PK', lat: 33.6844, lon: 73.0479, timezone: 'Asia/Karachi' },
+  { id: 'london', name: 'London', country: 'GB', lat: 51.5072, lon: -0.1276, timezone: 'Europe/London' },
+  { id: 'new-york', name: 'New York', country: 'US', lat: 40.7128, lon: -74.006, timezone: 'America/New_York' }
+];
+
+export class Modals {
+  constructor({ onUseMyLocation, onDataChanged } = {}) {
+    this.onUseMyLocation = onUseMyLocation;
+    this.onDataChanged = onDataChanged;
     this.backdrop = document.getElementById('modal-backdrop');
-    this.card = document.getElementById('modal-container');
-    this.onCityAdded = onCityAdded;
-    this.onSelectSound = onSelectSound;
-    this.searchDebounce = null;
+    this.container = document.getElementById('modal-container');
+    this.currentType = null;
   }
 
   init() {
     this.backdrop?.addEventListener('click', (e) => {
       if (e.target === this.backdrop) this.close();
     });
-  }
 
-  open(type) {
-    if (!this.backdrop || !this.card) return;
-    this.onSelectSound?.();
-    this.backdrop.hidden = false;
-    store.setModal(type);
-
-    if (type === 'search' || type === 'addCity') this.renderSearchModal(type);
-    else if (type === 'alerts') this.renderAlertsModal();
-    else if (type === 'compare') this.renderCompareModal();
-    else if (type === 'share') this.renderShareModal();
-    else if (type === 'profile') this.renderProfileModal();
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.backdrop && !this.backdrop.hidden) {
+        this.close();
+      }
+    });
   }
 
   close() {
-    if (!this.backdrop) return;
-    this.backdrop.hidden = true;
-    store.setModal(null);
+    if (this.backdrop) this.backdrop.hidden = true;
+    this.currentType = null;
   }
 
-  renderProfileModal() {
-    const profile = store.state.profile || { name: 'Sidhu', avatar: DEFAULT_AVATAR_SVG };
-    let draftAvatar =
-      profile.avatar && !profile.avatar.includes('assets/avatars/')
-        ? profile.avatar
-        : DEFAULT_AVATAR_SVG;
+  open(type = 'search') {
+    if (!this.backdrop || !this.container) return;
+    this.currentType = type;
 
-    this.card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-        <h3>Edit Profile</h3>
-        <button id="modal-close" class="glass-pill chip-btn" type="button">Close</button>
+    if (type === 'alerts') {
+      this.renderAlertsModal();
+    } else if (type === 'profile') {
+      this.renderProfileModal();
+    } else if (type === 'insights') {
+      this.renderInsightsModal();
+    } else {
+      this.renderSearchModal(type === 'addCity' ? 'Add Favorite City' : 'Global City Search');
+    }
+
+    this.backdrop.hidden = false;
+  }
+
+  renderSearchModal(heading) {
+    this.container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 style="margin:0">${heading}</h3>
+        <button type="button" class="glass-pill chip-btn" data-close-modal>Close</button>
       </div>
-
-      <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;">
-        <img id="profile-preview-img" class="profile-avatar-preview" src="${draftAvatar}" alt="Avatar Preview" />
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <label class="glass-pill chip-btn is-active" style="cursor:pointer;">
-            Upload Photo
-            <input id="profile-photo-input" type="file" accept="image/*" hidden />
-          </label>
-          <button id="profile-reset-avatar" class="glass-pill chip-btn" type="button">Reset Icon</button>
-        </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <input id="modal-city-input" type="text" placeholder="Search city (e.g. Lahore, Berlin)..." style="flex:1;min-width:180px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#fff" />
+        <button type="button" class="glass-pill chip-btn is-active" id="modal-gps-btn">📍 Use My Location</button>
       </div>
-
-      <label class="modal-field">
-        Display Name
-        <input id="profile-name-input" class="modal-input" type="text" value="${profile.name}" placeholder="e.g., Sidhu" maxlength="40" />
-      </label>
-
-      <div class="modal-actions">
-        <button id="profile-open-share" class="glass-pill chip-btn" type="button">Export PNG Card</button>
-        <button id="profile-save-btn" class="glass-pill chip-btn is-active" type="button">Save Profile</button>
+      <div id="modal-search-results" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto">
+        ${QUICK_CITIES.map(
+          (c) => `
+            <button type="button" class="glass-card" data-pick-city='${JSON.stringify(c)}' style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;text-align:left;color:#fff;cursor:pointer">
+              <span><strong>${c.name}</strong> <small style="opacity:.7">${c.country}</small></span>
+              <span style="font-size:12px;opacity:.8">Select</span>
+            </button>
+          `
+        ).join('')}
       </div>
     `;
 
-    const preview = this.card.querySelector('#profile-preview-img');
-    const nameInput = this.card.querySelector('#profile-name-input');
-    const fileInput = this.card.querySelector('#profile-photo-input');
+    this.container.querySelector('[data-close-modal]')?.addEventListener('click', () => this.close());
+    this.container.querySelector('#modal-gps-btn')?.addEventListener('click', () => {
+      this.close();
+      this.onUseMyLocation?.();
+    });
 
-    fileInput?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          draftAvatar = reader.result;
-          if (preview) preview.src = draftAvatar;
+    const input = this.container.querySelector('#modal-city-input');
+    const resultsEl = this.container.querySelector('#modal-search-results');
+    let searchTimer = null;
+
+    input?.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      const q = input.value.trim();
+      if (q.length < 2) return;
+      searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6`
+          );
+          const json = await res.json();
+          const hits = json?.results || [];
+          if (!hits.length || !resultsEl) return;
+          resultsEl.innerHTML = hits
+            .map((h) => {
+              const payload = {
+                id: `geo-${h.id || `${h.latitude}-${h.longitude}`}`,
+                name: h.name,
+                country: h.country_code || h.country || '',
+                lat: h.latitude,
+                lon: h.longitude,
+                timezone: h.timezone || 'UTC'
+              };
+              return `
+                <button type="button" class="glass-card" data-pick-city='${JSON.stringify(payload)}' style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;text-align:left;color:#fff;cursor:pointer">
+                  <span><strong>${payload.name}</strong> <small style="opacity:.7">${h.admin1 || payload.country}</small></span>
+                  <span style="font-size:12px;opacity:.8">Add</span>
+                </button>
+              `;
+            })
+            .join('');
+          this.bindCityPickers();
+        } catch {
+          // Ignore network errors
+        }
+      }, 260);
+    });
+
+    this.bindCityPickers();
+  }
+
+  bindCityPickers() {
+    this.container.querySelectorAll('[data-pick-city]').forEach((btn) => {
+      btn.onclick = async () => {
+        try {
+          const city = JSON.parse(btn.dataset.pickCity);
+          if (typeof store.upsertCityToFront === 'function') {
+            store.upsertCityToFront(city);
+          } else if (Array.isArray(store.state?.cities)) {
+            if (!store.state.cities.some((c) => c.id === city.id)) store.state.cities.unshift(city);
+            store.setActiveCity?.(city.id);
+          }
+          this.close();
+          if (typeof store.refreshAllWeather === 'function') {
+            await store.refreshAllWeather().catch(() => {});
+          }
+          this.onDataChanged?.();
+        } catch {
+          this.close();
         }
       };
-      reader.readAsDataURL(file);
-    });
-
-    this.card.querySelector('#profile-reset-avatar')?.addEventListener('click', () => {
-      draftAvatar = DEFAULT_AVATAR_SVG;
-      if (preview) preview.src = draftAvatar;
-    });
-
-    this.card.querySelector('#profile-save-btn')?.addEventListener('click', () => {
-      const cleanName = (nameInput?.value || '').trim() || 'Sidhu';
-      store.updateProfile({ name: cleanName, avatar: draftAvatar });
-      this.close();
-    });
-
-    this.card.querySelector('#profile-open-share')?.addEventListener('click', () => {
-      this.renderShareModal();
-    });
-
-    this.card.querySelector('#modal-close')?.addEventListener('click', () => this.close());
-  }
-
-  renderSearchModal(mode) {
-    const recents = store.state.location.recentSearches || [];
-    this.card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <h3>${mode === 'addCity' ? 'Add Favorite City' : 'Global City Search'}</h3>
-        <button id="modal-close" class="glass-pill chip-btn" type="button">Close</button>
-      </div>
-      <input id="city-search-input" class="modal-input" type="text" placeholder="Search any city worldwide..." autofocus style="margin-bottom:12px;" />
-      ${
-        recents.length
-          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-              ${recents.map((r) => `<button class="glass-pill chip-btn recent-pill" data-city='${JSON.stringify(r)}'>${r.name}</button>`).join('')}
-            </div>`
-          : ''
-      }
-      <div id="search-results" style="display:flex;flex-direction:column;gap:8px;"></div>
-    `;
-
-    this.card.querySelector('#modal-close')?.addEventListener('click', () => this.close());
-
-    const input = this.card.querySelector('#city-search-input');
-    const resultsEl = this.card.querySelector('#search-results');
-
-    const pickCity = (cityObj) => {
-      store.addCity(cityObj);
-      store.setActiveCity(cityObj.id);
-      this.onCityAdded?.(cityObj);
-      this.close();
-    };
-
-    this.card.querySelectorAll('.recent-pill').forEach((btn) => {
-      btn.addEventListener('click', () => pickCity(JSON.parse(btn.dataset.city)));
-    });
-
-    input?.addEventListener('input', (e) => {
-      clearTimeout(this.searchDebounce);
-      const q = e.target.value;
-      this.searchDebounce = setTimeout(async () => {
-        if (q.trim().length < 2) {
-          resultsEl.innerHTML = '';
-          return;
-        }
-        resultsEl.innerHTML = `<div style="font-size:13px;color:var(--text-muted);">Searching...</div>`;
-        try {
-          const hits = await searchCities(q);
-          resultsEl.innerHTML = hits.length
-            ? hits
-                .map(
-                  (h, i) => `
-                <button class="glass-card hit-btn" data-idx="${i}" style="padding:12px 16px;text-align:left;display:flex;justify-content:space-between;align-items:center;">
-                  <span><strong>${h.name}</strong> <span style="color:var(--text-muted);font-size:12px;">${h.country}</span></span>
-                  <span style="font-size:11.5px;color:var(--text-secondary);">Select</span>
-                </button>`
-                )
-                .join('')
-            : `<div style="font-size:13px;color:var(--text-muted);">No matching cities found.</div>`;
-
-          resultsEl.querySelectorAll('.hit-btn').forEach((btn) => {
-            btn.addEventListener('click', () => pickCity(hits[Number(btn.dataset.idx)]));
-          });
-        } catch {
-          resultsEl.innerHTML = `<div style="font-size:13px;color:#f87171;">Search failed. Check connection.</div>`;
-        }
-      }, 300);
     });
   }
 
   renderAlertsModal() {
-    const city = store.getActiveCity();
-    const data = store.state.liveData[city?.id];
-    const alerts = data?.alerts || [];
-    const insights = generateLifestyleInsights(data);
+    const city = store.getActiveCity?.();
+    const data = store.state?.liveData?.[city?.id] || {};
+    const alerts = evaluateSevereAlerts({ city, data });
 
-    this.card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <h3>Alerts &amp; Smart Insights — ${city?.name || ''}</h3>
-        <button id="modal-close" class="glass-pill chip-btn" type="button">Close</button>
+    this.container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 style="margin:0">Weather &amp; Smog Alerts (${city?.name || 'Local'})</h3>
+        <button type="button" class="glass-pill chip-btn" data-close-modal>Close</button>
       </div>
-      ${
-        alerts.length
-          ? alerts
-              .map(
-                (a) => `
-            <div style="padding:14px 16px;border-radius:14px;background:rgba(255,91,91,0.16);border:1px solid rgba(255,91,91,0.4);margin-bottom:12px;">
-              <strong style="display:block;margin-bottom:4px;">${a.title}</strong>
-              <span style="font-size:12.5px;color:var(--text-secondary);">${a.description}</span>
-            </div>`
-              )
-              .join('')
-          : `<div style="padding:12px 16px;border-radius:14px;background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.3);margin-bottom:16px;font-size:13px;">No severe weather warnings active right now.</div>`
-      }
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${
+          alerts.length
+            ? alerts
+                .map(
+                  (a) => `
+                    <div class="glass-card" style="padding:12px 14px">
+                      <div style="font-size:11px;text-transform:uppercase;color:#fca5a5;font-weight:700">${a.severity || 'Advisory'}</div>
+                      <div style="font-weight:600;margin-top:2px">${a.title}</div>
+                      <div style="font-size:12.5px;opacity:.82;margin-top:4px">${a.detail}</div>
+                    </div>
+                  `
+                )
+                .join('')
+            : '<p style="opacity:.75">No active severe alerts for this location.</p>'
+        }
+      </div>
+    `;
+    this.container.querySelector('[data-close-modal]')?.addEventListener('click', () => this.close());
+  }
+
+  renderInsightsModal() {
+    const city = store.getActiveCity?.();
+    const data = store.state?.liveData?.[city?.id] || {};
+    const lang = store.state?.preferences?.audio?.voiceLang || 'en-US';
+    const { insights } = generateLifestyleInsights({ city, data, lang });
+
+    this.container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 style="margin:0">AI Lifestyle Insights</h3>
+        <button type="button" class="glass-pill chip-btn" data-close-modal>Close</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
         ${insights
           .map(
-            (i) => `
-          <div style="padding:12px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);">
-            <div style="font-size:11px;color:var(--text-muted);">${i.title}</div>
-            <div style="font-size:15px;font-weight:600;margin:3px 0;">${i.value}</div>
-            <div style="font-size:11.5px;color:var(--text-secondary);line-height:1.4;">${i.note}</div>
-          </div>`
+            (item) => `
+              <div class="glass-card" style="padding:12px 14px">
+                <div style="font-size:11px;color:#67e8f9;font-weight:700">${item.status}</div>
+                <div style="font-weight:600;margin:2px 0 6px">${item.title}</div>
+                <div style="font-size:12.5px;opacity:.86">${item.summary}</div>
+              </div>
+            `
           )
           .join('')}
       </div>
     `;
-    this.card.querySelector('#modal-close')?.addEventListener('click', () => this.close());
+    this.container.querySelector('[data-close-modal]')?.addEventListener('click', () => this.close());
   }
 
-  renderCompareModal() {
-    const cities = store.state.location.savedCities;
-    const units = store.state.preferences.units;
-    const a = cities[0];
-    const b = cities[1] || cities[0];
-    const da = store.state.liveData[a?.id]?.current;
-    const db = store.state.liveData[b?.id]?.current;
+  renderProfileModal() {
+    const profile = store.state?.profile || {};
+    const currentAvatar = profile.avatar || DEFAULT_AVATAR_SVG;
 
-    const col = (city, c) => `
-      <div style="flex:1;padding:18px;border-radius:16px;background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);">
-        <div style="font-size:12px;color:var(--text-muted);">${city.country}</div>
-        <h4 style="font-size:20px;margin:2px 0 8px;">${city.name}</h4>
-        <div style="font-size:38px;font-weight:600;margin-bottom:8px;">${c ? formatTemp(c.temp, units.temp) : '--°'}</div>
-        <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.7;">
-          <div>${c ? getConditionLabel(c.code) : '--'}</div>
-          <div>Wind: ${c ? formatWind(c.windSpeed, units.wind) : '--'}</div>
-          <div>Humidity: ${c ? `${c.humidity}%` : '--'}</div>
-          <div>UV Index: ${c ? c.uv : '--'}</div>
+    this.container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 style="margin:0">Profile &amp; Greeting</h3>
+        <button type="button" class="glass-pill chip-btn" data-close-modal>Close</button>
+      </div>
+      <form id="profile-modal-form" style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <img src="${currentAvatar}" alt="Avatar preview" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.3)" />
+          <label class="glass-pill chip-btn" style="cursor:pointer">
+            Upload Photo
+            <input id="profile-avatar-file" type="file" accept="image/*" hidden />
+          </label>
         </div>
-      </div>
+        <label style="font-size:12px;opacity:.8">
+          Display Name
+          <input id="profile-name-input" type="text" value="${profile.name || 'Sidhu'}" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff" />
+        </label>
+        <button type="submit" class="glass-pill chip-btn is-active" style="align-self:flex-end">Save Profile</button>
+      </form>
     `;
 
-    this.card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <h3>Side-by-Side City Comparison</h3>
-        <button id="modal-close" class="glass-pill chip-btn" type="button">Close</button>
-      </div>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;">
-        ${col(a, da)}
-        ${col(b, db)}
-      </div>
-    `;
-    this.card.querySelector('#modal-close')?.addEventListener('click', () => this.close());
-  }
+    this.container.querySelector('[data-close-modal]')?.addEventListener('click', () => this.close());
+    let pendingAvatar = profile.avatar || '';
 
-  renderShareModal() {
-    const city = store.getActiveCity();
-    const data = store.state.liveData[city?.id];
-    if (!city || !data?.current) {
-      this.card.innerHTML = `<p>Weather data is still loading.</p>`;
-      return;
-    }
+    this.container.querySelector('#profile-avatar-file')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingAvatar = String(reader.result || '');
+        const img = this.container.querySelector('img');
+        if (img && pendingAvatar) img.src = pendingAvatar;
+      };
+      reader.readAsDataURL(file);
+    });
 
-    const pngUrl = generateWeatherCardPNG(city, data, store.state.preferences.units);
-    this.card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3>Export Weather Card as PNG</h3>
-        <button id="modal-close" class="glass-pill chip-btn" type="button">Close</button>
-      </div>
-      <img src="${pngUrl}" alt="Weather Snapshot" style="width:100%;border-radius:16px;border:1px solid var(--glass-border);margin-bottom:14px;" />
-      <a href="${pngUrl}" download="atmos-pro-${city.id}.png" class="glass-pill chip-btn is-active" style="display:inline-flex;text-decoration:none;">
-        Download PNG Snapshot
-      </a>
-    `;
-    this.card.querySelector('#modal-close')?.addEventListener('click', () => this.close());
+    this.container.querySelector('#profile-modal-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = this.container.querySelector('#profile-name-input');
+      const nextName = (nameInput?.value || 'Sidhu').trim() || 'Sidhu';
+      if (typeof store.updateProfile === 'function') {
+        store.updateProfile({ name: nextName, avatar: pendingAvatar || profile.avatar });
+      } else if (store.state?.profile) {
+        store.state.profile.name = nextName;
+        if (pendingAvatar) store.state.profile.avatar = pendingAvatar;
+      }
+      this.close();
+      this.onDataChanged?.();
+    });
   }
 }

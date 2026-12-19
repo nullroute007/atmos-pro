@@ -41,7 +41,11 @@ class AtmosApp {
       onNextBackdrop: () => safeRun('bg.next', () => this.background.nextBackdrop?.()),
       onToggleMusic: () => safeRun('music', () => this.toggleMusic()),
       onUseMyLocation: () => safeRun('gps', () => this.detectAndPinCurrentLocation()),
-      onInstallApp: () => safeRun('pwa.install', () => this.promptPwaInstall())
+      onInstallApp: () => safeRun('pwa.install', () => this.promptPwaInstall()),
+      onShareSnapshot: () => {
+        const activeId = store.getActiveCity?.()?.id;
+        return safeRun('share.active', () => this.shareCitySnapshot(activeId));
+      }
     });
 
     this.sidebarNav = new SidebarNav({
@@ -68,7 +72,8 @@ class AtmosApp {
       onToggleParticles: (enabled) => safeRun('particles.toggle', () => this.particles.setEnabled(enabled))
     });
     this.modals = new Modals({
-      onUseMyLocation: () => safeRun('gps', () => this.detectAndPinCurrentLocation())
+      onUseMyLocation: () => safeRun('gps', () => this.detectAndPinCurrentLocation()),
+      onDataChanged: () => this.renderAll()
     });
 
     this.intro = new IntroEngine({
@@ -76,6 +81,18 @@ class AtmosApp {
       onThunderCue: () => safeRun('audio.thunder', () => this.audio.playThunder?.()),
       onWaveDraw: ({ durationMs }) => safeRun('wave.draw', () => this.waveGraph.animateDraw?.(durationMs)),
       onComplete: () => safeRun('intro.complete', () => this.onIntroComplete())
+    });
+  }
+
+  bindFullscreen() {
+    const fsBtn = document.getElementById('fullscreen-btn');
+    fsBtn?.addEventListener('click', () => {
+      safeRun('audio.playClick', () => this.audio.playClick?.());
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
     });
   }
 
@@ -235,6 +252,7 @@ class AtmosApp {
   }
 
   async init() {
+    safeRun('bindFullscreen', () => this.bindFullscreen());
     safeRun('bindPwaInstall', () => this.bindPwaInstall());
     safeRun('topBar.init', () => this.topBar.init());
     safeRun('sidebarNav.init', () => this.sidebarNav.init());

@@ -1,9 +1,10 @@
 /**
- * ATMOS PRO — Smart AI Daily Briefing & Health Advisor
- * Supports English and Urdu/Roman-Urdu (Hinglish) based on voiceLang.
+ * ATMOS PRO — Smart AI Daily Briefing, Lifestyle Insights & Severe Alert Evaluator
+ * Exports `generateLifestyleInsights` (for `modals.js`), `buildLifestyleBriefing`,
+ * and `evaluateSevereAlerts` so all UI modules share one contract.
  */
 
-export function buildLifestyleBriefing({ city, data, lang = 'en-US' }) {
+export function buildLifestyleBriefing({ city, data, lang = 'en-US' } = {}) {
   const isUrdu = /^ur/i.test(lang);
   const current = data?.current || {};
   const hourly = data?.hourly || [];
@@ -74,7 +75,65 @@ export function buildLifestyleBriefing({ city, data, lang = 'en-US' }) {
   return notes.slice(0, 2).join(' ');
 }
 
-export function evaluateSevereAlerts({ city, data }) {
+export function generateLifestyleInsights({ city, data, lang = 'en-US' } = {}) {
+  const current = data?.current || {};
+  const hourly = data?.hourly || [];
+  const aqi = Number(data?.aqi?.usAqi ?? 42);
+  const uv = Number(current.uvIndex ?? 3);
+  const wind = Number(current.windSpeed ?? 12);
+  const humidity = Number(current.humidity ?? 60);
+  const temp = Number(current.temperature ?? 22);
+
+  const maxRainProb = hourly.slice(0, 12).reduce(
+    (max, h) => Math.max(max, Number(h.precipProb ?? 0)),
+    Number(current.precipProb ?? 0)
+  );
+
+  const insights = [
+    {
+      id: 'briefing',
+      title: 'Daily Briefing',
+      status: aqi >= 150 ? 'Caution' : 'Active',
+      summary: buildLifestyleBriefing({ city, data, lang })
+    },
+    {
+      id: 'clothing',
+      title: 'Clothing & Gear',
+      status: maxRainProb >= 45 ? 'Umbrella' : temp < 15 ? 'Layered' : 'Light',
+      summary:
+        maxRainProb >= 45
+          ? `Carry a waterproof shell or umbrella (${maxRainProb}% peak rain chance).`
+          : temp < 15
+            ? 'Wear a wind-resistant jacket for cooler mornings and evenings.'
+            : 'Breathable layers work well; keep sunglasses handy.'
+    },
+    {
+      id: 'air-health',
+      title: 'Air & Respiratory',
+      status: aqi >= 150 ? 'Mask Needed' : aqi >= 101 ? 'Sensitive' : 'Clear',
+      summary:
+        aqi >= 150
+          ? `AQI ${aqi} — use an N95 mask outdoors and keep indoor air recirculating.`
+          : `AQI ${aqi} • Humidity ${Math.round(humidity)}% • UV ${uv.toFixed(1)}.`
+    },
+    {
+      id: 'commute',
+      title: 'Commute & Wind',
+      status: wind >= 35 ? 'Gusty' : 'Smooth',
+      summary:
+        wind >= 35
+          ? `Gusts near ${Math.round(wind)} km/h; allow extra braking distance.`
+          : `Steady winds around ${Math.round(wind)} km/h with normal visibility.`
+    }
+  ];
+
+  return {
+    headline: buildLifestyleBriefing({ city, data, lang }),
+    insights
+  };
+}
+
+export function evaluateSevereAlerts({ city, data } = {}) {
   const alerts = [...(data?.alerts || [])];
   const current = data?.current || {};
   const aqi = Number(data?.aqi?.usAqi ?? 0);

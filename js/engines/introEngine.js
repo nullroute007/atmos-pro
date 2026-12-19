@@ -1,11 +1,7 @@
 /**
  * ATMOS PRO — 5.0s 3D Canvas Weather Globe Intro Engine
- * Unified fast-boot flag (`atmos_skip_intro` + legacy `atmos_pro_skip_intro_v1`)
- * with safe DOM guards and hard failsafe teardown.
+ * Clean 3D Canvas + Skip Intro button with a hard 4.5s failsafe teardown.
  */
-
-const SKIP_INTRO_KEY = 'atmos_skip_intro';
-const LEGACY_SKIP_KEY = 'atmos_pro_skip_intro_v1';
 
 export class IntroEngine {
   constructor({ onUnlockAudio, onThunderCue, onWaveDraw, onComplete } = {}) {
@@ -13,7 +9,6 @@ export class IntroEngine {
     this.canvas = document.getElementById('intro-3d-canvas');
     this.shell = document.getElementById('app-shell');
     this.soundBtn = document.getElementById('intro-sound-btn');
-    this.rememberCheckbox = document.getElementById('intro-skip-remember');
     this.skipBtn = document.getElementById('intro-skip-btn');
     this.logoBtn = document.getElementById('brand-logo-btn');
     this.lightningEl = document.querySelector('.bg-lightning-overlay');
@@ -30,39 +25,12 @@ export class IntroEngine {
     this.isRunning = false;
     this.isDestroyed = false;
     this.startTime = 0;
-    this.durationMs = 5000;
+    this.durationMs = 4500;
     this.particles = [];
     this.prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  static isFastBootEnabled() {
-    try {
-      return (
-        localStorage.getItem(SKIP_INTRO_KEY) === 'true' ||
-        localStorage.getItem(LEGACY_SKIP_KEY) === '1'
-      );
-    } catch {
-      return false;
-    }
-  }
-
-  static setFastBootEnabled(enabled) {
-    try {
-      localStorage.setItem(SKIP_INTRO_KEY, enabled ? 'true' : 'false');
-      localStorage.setItem(LEGACY_SKIP_KEY, enabled ? '1' : '0');
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
   init() {
-    if (this.rememberCheckbox) {
-      this.rememberCheckbox.checked = IntroEngine.isFastBootEnabled();
-      this.rememberCheckbox.addEventListener('change', () => {
-        IntroEngine.setFastBootEnabled(this.rememberCheckbox.checked);
-      });
-    }
-
     this.soundBtn?.addEventListener('click', () => {
       try {
         this.onUnlockAudio?.();
@@ -75,11 +43,7 @@ export class IntroEngine {
       }
     });
 
-    this.skipBtn?.addEventListener('click', () => {
-      if (this.rememberCheckbox?.checked) IntroEngine.setFastBootEnabled(true);
-      this.destroy();
-    });
-
+    this.skipBtn?.addEventListener('click', () => this.destroy());
     this.logoBtn?.addEventListener('click', () => this.play({ mode: 'replay' }));
   }
 
@@ -218,8 +182,8 @@ export class IntroEngine {
       return;
     }
 
-    if (this.prefersReducedMotion || (mode === 'full' && IntroEngine.isFastBootEnabled())) {
-      this.schedule(() => this.destroy(), 250);
+    if (this.prefersReducedMotion) {
+      this.destroy();
       return;
     }
 
@@ -228,7 +192,7 @@ export class IntroEngine {
     this.isRunning = true;
 
     const scale = mode === 'replay' ? 0.55 : 1;
-    this.durationMs = Math.round(5000 * scale);
+    this.durationMs = Math.round(4500 * scale);
     const t = (ms) => Math.round(ms * scale);
 
     if (!this.overlay) {
@@ -258,20 +222,20 @@ export class IntroEngine {
       this.triggerLightningFlash();
       this.onThunderCue?.();
       this.logoBtn?.classList.add('is-pulsing');
-    }, t(1850));
+    }, t(1750));
 
-    this.schedule(() => this.logoBtn?.classList.remove('is-pulsing'), t(2950));
-    this.schedule(() => this.overlay?.classList.add('is-done'), t(3350));
+    this.schedule(() => this.logoBtn?.classList.remove('is-pulsing'), t(2850));
+    this.schedule(() => this.overlay?.classList.add('is-done'), t(3200));
 
     this.schedule(() => {
-      this.triggerTipOrb(t(1500));
-      this.onWaveDraw?.({ durationMs: t(1500) });
-    }, t(3500));
+      this.triggerTipOrb(t(1300));
+      this.onWaveDraw?.({ durationMs: t(1300) });
+    }, t(3350));
 
-    this.failsafeId = setTimeout(() => this.destroy(), t(4500));
+    this.failsafeId = setTimeout(() => this.destroy(), 4500);
   }
 
-  triggerTipOrb(durationMs = 1500) {
+  triggerTipOrb(durationMs = 1300) {
     if (!this.tipOrb) return;
     this.tipOrb.classList.remove('is-drawing');
     void this.tipOrb.offsetWidth;

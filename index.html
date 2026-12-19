@@ -5,30 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ATMOS PRO — Weather &amp; Air Quality Dashboard</title>
 
-  <!-- Primary SEO & PWA Meta -->
   <meta name="description" content="ATMOS PRO — Live glassmorphism weather dashboard, 14-day forecasts, interactive radar, AQI lab, and ambient soundscape." />
   <meta name="theme-color" content="#0d161b" />
   <link rel="canonical" href="https://atmosweatherweb.vercel.app/" />
   <link rel="manifest" href="./manifest.json" />
 
-  <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://atmosweatherweb.vercel.app/" />
   <meta property="og:title" content="ATMOS PRO — Weather &amp; Air Quality Dashboard" />
   <meta property="og:description" content="Glassmorphism weather forecast, interactive radar, air quality lab, and ambient soundscape." />
   <meta property="og:image" content="https://atmosweatherweb.vercel.app/assets/seo/og-preview.jpg" />
 
-  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="https://atmosweatherweb.vercel.app/" />
   <meta name="twitter:title" content="ATMOS PRO — Weather &amp; Air Quality Dashboard" />
   <meta name="twitter:description" content="Glassmorphism weather forecast, interactive radar, air quality lab, and ambient soundscape." />
   <meta name="twitter:image" content="https://atmosweatherweb.vercel.app/assets/seo/og-preview.jpg" />
 
-  <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json" src="./schema.json"></script>
 
-  <!-- Inline SVG Favicon -->
   <link
     rel="icon"
     type="image/svg+xml"
@@ -55,7 +50,6 @@
   <link rel="stylesheet" href="styles/wave-graph.css" />
   <link rel="stylesheet" href="styles/modals.css" />
 
-  <!-- Non-Module Emergency Intro Failsafe (Head Guard) -->
   <script>
     (function () {
       function forceDismissIntro() {
@@ -73,28 +67,9 @@
 
       window.__atmosForceDismissIntro = forceDismissIntro;
 
-      try {
-        if (
-          localStorage.getItem('atmos_skip_intro') === 'true' ||
-          localStorage.getItem('atmos_pro_skip_intro_v1') === '1'
-        ) {
-          document.documentElement.classList.add('atmos-skip-intro-immediate');
-        }
-      } catch (_) {}
-
       function bindSkipHandlers() {
-        if (document.documentElement.classList.contains('atmos-skip-intro-immediate')) {
-          forceDismissIntro();
-        }
-        var candidates = document.querySelectorAll('#intro-skip-btn, #skip-intro-btn, [data-skip-intro]');
-        candidates.forEach(function (btn) {
-          btn.onclick = forceDismissIntro;
-        });
-        document.querySelectorAll('button').forEach(function (btn) {
-          if (/skip intro/i.test(btn.textContent || '')) {
-            btn.addEventListener('click', forceDismissIntro);
-          }
-        });
+        var btn = document.getElementById('intro-skip-btn');
+        if (btn) btn.onclick = forceDismissIntro;
       }
 
       if (document.readyState === 'loading') {
@@ -103,13 +78,11 @@
         bindSkipHandlers();
       }
 
-      // Hard 4.5s failsafe so a JS error can never trap the viewport
       setTimeout(forceDismissIntro, 4500);
     })();
   </script>
 </head>
 <body>
-  <!-- 5.0-Second 3D Canvas & Glass-Orb Intro Overlay -->
   <div id="intro-overlay" class="intro-overlay" aria-hidden="false">
     <canvas id="intro-3d-canvas" class="intro-3d-canvas" aria-hidden="true"></canvas>
     <div class="intro-aurora-sweep"></div>
@@ -123,18 +96,18 @@
       <button id="intro-sound-btn" class="glass-pill intro-sound-btn" type="button">
         Enter with Sound
       </button>
-      <label class="intro-fastboot-toggle">
-        <input id="intro-skip-remember" type="checkbox" />
-        <span>Remember my choice / Skip intro next time</span>
-      </label>
     </div>
 
-    <button id="intro-skip-btn" class="glass-pill intro-skip-btn" type="button" onclick="window.__atmosForceDismissIntro && window.__atmosForceDismissIntro()">
+    <button
+      id="intro-skip-btn"
+      class="glass-pill intro-skip-btn"
+      type="button"
+      onclick="window.__atmosForceDismissIntro && window.__atmosForceDismissIntro()"
+    >
       Skip Intro
     </button>
   </div>
 
-  <!-- Main Rounded Dashboard Frame -->
   <div id="app-shell" class="app-shell" data-weather-theme="storm">
     <div class="bg-layer" aria-hidden="true">
       <div class="bg-image bg-image--primary"></div>
@@ -144,7 +117,6 @@
       <div class="bg-lightning-overlay"></div>
     </div>
 
-    <!-- Left Vertical Frosted-Glass Sidebar -->
     <aside class="sidebar glass-dock" aria-label="Primary Navigation">
       <div class="sidebar-header">
         <button id="brand-logo-btn" class="brand-logo" type="button" title="Replay 5s 3D Intro">
@@ -217,7 +189,6 @@
       </div>
     </aside>
 
-    <!-- Main Workspace -->
     <main class="workspace">
       <header class="topbar">
         <div class="topbar-actions">

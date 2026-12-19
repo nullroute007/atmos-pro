@@ -26,7 +26,8 @@ export class TopBar {
     onNextBackdrop,
     onToggleMusic,
     onUseMyLocation,
-    onInstallApp
+    onInstallApp,
+    onShareSnapshot
   } = {}) {
     this.onSelectSound = onSelectSound;
     this.onOpenModal = onOpenModal;
@@ -35,6 +36,7 @@ export class TopBar {
     this.onToggleMusic = onToggleMusic;
     this.onUseMyLocation = onUseMyLocation;
     this.onInstallApp = onInstallApp;
+    this.onShareSnapshot = onShareSnapshot;
 
     this.gpsBtn = document.getElementById('btn-gps-location');
     this.installBtn = document.getElementById('btn-install-app');
@@ -44,6 +46,7 @@ export class TopBar {
     this.alertsBtn = document.getElementById('btn-alerts');
     this.alertsBadge = document.getElementById('alerts-badge');
     this.voiceBtn = document.getElementById('btn-voice');
+    this.shareBtn = null;
     this.musicBtn = null;
     this.profileBtn = document.getElementById('top-avatar-btn') || document.getElementById('btn-profile');
 
@@ -71,6 +74,19 @@ export class TopBar {
       this.musicBtn = document.getElementById('btn-music');
     }
 
+    if (actionsEl && this.profileBtn && !document.getElementById('btn-share-card')) {
+      const share = document.createElement('button');
+      share.id = 'btn-share-card';
+      share.className = 'icon-circle glass-pill';
+      share.type = 'button';
+      share.title = 'Share PNG Weather Card';
+      share.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>`;
+      actionsEl.insertBefore(share, this.profileBtn);
+      this.shareBtn = share;
+    } else {
+      this.shareBtn = document.getElementById('btn-share-card');
+    }
+
     this.gpsBtn?.addEventListener('click', () => {
       this.onSelectSound?.();
       this.onUseMyLocation?.();
@@ -84,6 +100,11 @@ export class TopBar {
     this.musicBtn?.addEventListener('click', () => {
       this.onToggleMusic?.();
       this.onSelectSound?.();
+    });
+
+    this.shareBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onShareSnapshot?.();
     });
 
     this.nextBgBtn?.addEventListener('click', () => {
@@ -209,8 +230,8 @@ export class TopBar {
   }
 
   render(state = store.state, computedAlerts = null) {
-    const city = store.getActiveCity();
-    const alerts = computedAlerts ?? state.liveData[city?.id]?.alerts ?? [];
+    const city = store.getActiveCity?.();
+    const alerts = computedAlerts ?? state?.liveData?.[city?.id]?.alerts ?? [];
     const alertCount = alerts.length;
 
     if (this.alertsBadge) {
@@ -229,9 +250,9 @@ export class TopBar {
       }
     }
 
-    this.renderAvatar(state.profile?.avatar);
+    this.renderAvatar(state?.profile?.avatar);
 
-    const audio = state.preferences?.audio || {};
+    const audio = state?.preferences?.audio || {};
     const musicActive = Boolean(audio.masterOn && (audio.musicOn ?? true));
     this.musicBtn?.classList.toggle('is-active', musicActive);
     this.musicBtn?.style.setProperty('opacity', musicActive ? '1' : '0.55');
