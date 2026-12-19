@@ -1,72 +1,122 @@
 /**
- * ATMOS PRO — Smart Lifestyle AI Insights Engine
- * Generates actionable scores & advice for Outfit/Umbrella, Travel/Commute,
- * Car Wash/Laundry, Stargazing, Outdoor Sports, and Gardening/Soil Moisture.
+ * ATMOS PRO — Smart AI Daily Briefing & Health Advisor
+ * Supports English and Urdu/Roman-Urdu (Hinglish) based on voiceLang.
  */
 
-export function generateLifestyleInsights(data) {
-  if (!data?.current) return [];
-  const c = data.current;
-  const today = data.daily14?.[0] || {};
-  const rainProb = today.precipProb ?? 0;
-  const isStorm = [95, 96, 99].includes(c.code);
-  const isRain = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(c.code) || rainProb >= 45;
+export function buildLifestyleBriefing({ city, data, lang = 'en-US' }) {
+  const isUrdu = /^ur/i.test(lang);
+  const current = data?.current || {};
+  const hourly = data?.hourly || [];
+  const aqi = Number(data?.aqi?.usAqi ?? 0);
+  const uv = Number(current.uvIndex ?? 0);
+  const wind = Number(current.windSpeed ?? 0);
+  const temp = Math.round(current.temperature ?? 0);
 
-  // 1. Outfit & Umbrella Advisor
-  let outfit = 'Light breathable layers.';
-  if (c.temp <= 8) outfit = 'Heavy coat, scarf, and warm layers.';
-  else if (c.temp <= 16) outfit = 'Light jacket or hoodie over a tee.';
-  else if (c.temp >= 30) outfit = 'Loose cotton clothing, sunglasses, and hydration.';
-  if (isRain || isStorm) outfit += ' Carry a sturdy umbrella.';
+  const peakRainHour = hourly.slice(0, 12).reduce((best, item) => {
+    if (!best || (item.precipProb ?? 0) > (best.precipProb ?? 0)) return item;
+    return best;
+  }, null);
 
-  // 2. Travel & Commute Safety Score (0-100)
-  let travelScore = 95;
-  if (isStorm) travelScore -= 45;
-  else if (isRain) travelScore -= 22;
-  if (c.visibilityKm < 3) travelScore -= 28;
-  if (c.windSpeed >= 35) travelScore -= 18;
-  travelScore = Math.max(15, travelScore);
+  const notes = [];
 
-  // 3. Car Wash & Laundry Drying Index
-  const dryScore = isRain || isStorm ? 'Poor' : c.humidity > 78 ? 'Slow' : 'Ideal';
-  const dryNote =
-    dryScore === 'Ideal'
-      ? 'Great day for laundry and a car wash.'
-      : dryScore === 'Slow'
-        ? 'High humidity will slow outdoor drying.'
-        : 'Hold off — rain or storm clouds expected.';
+  if (aqi >= 150) {
+    notes.push(
+      isUrdu
+        ? `Aaj AQI kharab hai (${aqi}), bahar mask pehnein aur lambi sair kam rakhein.`
+        : `Air quality is unhealthy (AQI ${aqi}); wear a mask outdoors and limit prolonged exertion.`
+    );
+  } else if (aqi >= 101) {
+    notes.push(
+      isUrdu
+        ? `AQI sensitive groups ke liye darmiyana hai (${aqi}).`
+        : `Moderate-to-sensitive air quality (AQI ${aqi}); ventilate indoors during peak traffic.`
+    );
+  }
 
-  // 4. Stargazing Night-Sky Clarity Score
-  const starScore = Math.max(5, Math.round(100 - c.cloudCover * 0.85 - (c.visibilityKm < 5 ? 25 : 0)));
-  const starNote =
-    starScore >= 75
-      ? 'Crisp skies — ideal for stargazing.'
-      : starScore >= 45
-        ? 'Partly obscured by drifting clouds.'
-        : 'Overcast or hazy visibility tonight.';
+  if (peakRainHour && peakRainHour.precipProb >= 45) {
+    notes.push(
+      isUrdu
+        ? `${peakRainHour.label} ke qareeb barish ka imkan (${peakRainHour.precipProb}%), umbrella saath rakhein.`
+        : `Rain chance peaks around ${peakRainHour.label} (${peakRainHour.precipProb}%); keep an umbrella handy.`
+    );
+  }
 
-  // 5. Outdoor Sports & Running Finder
-  const runScore =
-    !isStorm && !isRain && c.temp >= 10 && c.temp <= 28 && c.windSpeed < 30 ? 'Optimal' : 'Caution';
-  const runNote =
-    runScore === 'Optimal'
-      ? 'Comfortable temp & wind for running.'
-      : 'Consider indoor training due to weather.';
+  if (wind >= 35) {
+    notes.push(
+      isUrdu
+        ? `Tez hawa (${Math.round(wind)} km/h) chal rahi hai, bike aur travel mein ehtiyat karein.`
+        : `Strong gusts (${Math.round(wind)} km/h) expected; take extra care while riding or driving.`
+    );
+  }
 
-  // 6. Gardening & Soil-Moisture Tip
-  const gardenNote =
-    rainProb >= 50
-      ? 'Skip watering today — natural rainfall expected.'
-      : c.temp >= 28 && c.humidity < 45
-        ? 'Water deeply early morning or after sunset.'
-        : 'Moderate evaporation — light watering as needed.';
+  if (temp >= 40) {
+    notes.push(
+      isUrdu
+        ? `Shadeed garmi (${temp}°), paani zyada piein aur dopahar mein dhoop se bachein.`
+        : `Extreme heat (${temp}°); hydrate frequently and avoid midday sun exposure.`
+    );
+  } else if (uv >= 7) {
+    notes.push(
+      isUrdu
+        ? `UV index high hai (UV ${uv.toFixed(1)}), sunscreen aur sunglasses istemal karein.`
+        : `High UV exposure (UV ${uv.toFixed(1)}); use SPF protection and eyewear.`
+    );
+  }
 
-  return [
-    { id: 'outfit', title: 'Outfit & Umbrella', value: rainProb >= 40 ? 'Umbrella' : 'Clear', note: outfit },
-    { id: 'travel', title: 'Commute Safety', value: `${travelScore}/100`, note: travelScore >= 75 ? 'Clear roads & visibility.' : 'Allow extra travel time.' },
-    { id: 'dry', title: 'Car Wash & Laundry', value: dryScore, note: dryNote },
-    { id: 'stars', title: 'Stargazing Clarity', value: `${starScore}%`, note: starNote },
-    { id: 'sports', title: 'Outdoor Running', value: runScore, note: runNote },
-    { id: 'garden', title: 'Gardening Tip', value: rainProb >= 50 ? 'Skip Water' : 'Water', note: gardenNote }
-  ];
+  if (!notes.length) {
+    notes.push(
+      isUrdu
+        ? `${city?.name || 'Is shehar'} mein mausam kaafi mozoon hai; outdoor kaam aur walk ke liye acha waqt hai.`
+        : `Conditions in ${city?.name || 'this location'} are balanced for outdoor plans and commutes.`
+    );
+  }
+
+  return notes.slice(0, 2).join(' ');
+}
+
+export function evaluateSevereAlerts({ city, data }) {
+  const alerts = [...(data?.alerts || [])];
+  const current = data?.current || {};
+  const aqi = Number(data?.aqi?.usAqi ?? 0);
+  const wind = Number(current.windSpeed ?? 0);
+  const temp = Number(current.temperature ?? 0);
+  const code = Number(current.weatherCode ?? 0);
+
+  if (aqi >= 150) {
+    alerts.unshift({
+      id: 'auto-smog-aqi',
+      severity: aqi >= 200 ? 'Extreme' : 'Severe',
+      title: `Smog / Unhealthy Air (AQI ${aqi})`,
+      detail: `Air quality in ${city?.name || 'area'} exceeds safe limits. Wear an N95 mask outdoors.`
+    });
+  }
+
+  if (wind >= 40) {
+    alerts.unshift({
+      id: 'auto-wind-gust',
+      severity: 'Moderate',
+      title: `High Wind Gusts (${Math.round(wind)} km/h)`,
+      detail: `Strong winds active near ${city?.name || 'area'}.`
+    });
+  }
+
+  if (temp >= 40) {
+    alerts.unshift({
+      id: 'auto-heatwave',
+      severity: 'Severe',
+      title: `Heatwave Advisory (${Math.round(temp)}°)`,
+      detail: `Extreme heat conditions recorded in ${city?.name || 'area'}.`
+    });
+  }
+
+  if ([95, 96, 99].includes(code)) {
+    alerts.unshift({
+      id: 'auto-thunderstorm',
+      severity: 'Severe',
+      title: 'Thunderstorm & Lightning Warning',
+      detail: `Active convective storm cells detected near ${city?.name || 'area'}.`
+    });
+  }
+
+  return alerts;
 }

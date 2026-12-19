@@ -1,7 +1,10 @@
 /**
- * ATMOS PRO — 5.0s 3D Canvas Weather Globe & Particle Vortex Intro Engine
- * Includes hard failsafe teardown & clean Skip Intro destruction.
+ * ATMOS PRO — 5.0s 3D Canvas Weather Globe Intro Engine
+ * Supports "Remember my choice / Skip intro next time" (0.3s Fast Boot)
+ * with hard failsafe teardown and clean Skip Intro destruction.
  */
+
+const FAST_BOOT_STORAGE_KEY = 'atmos_pro_skip_intro_v1';
 
 export class IntroEngine {
   constructor({ onUnlockAudio, onThunderCue, onWaveDraw, onComplete } = {}) {
@@ -9,6 +12,7 @@ export class IntroEngine {
     this.canvas = document.getElementById('intro-3d-canvas');
     this.shell = document.getElementById('app-shell');
     this.soundBtn = document.getElementById('intro-sound-btn');
+    this.rememberCheckbox = document.getElementById('intro-skip-remember');
     this.skipBtn = document.getElementById('intro-skip-btn');
     this.logoBtn = document.getElementById('brand-logo-btn');
     this.lightningEl = document.querySelector('.bg-lightning-overlay');
@@ -30,7 +34,30 @@ export class IntroEngine {
     this.prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  static isFastBootEnabled() {
+    try {
+      return localStorage.getItem(FAST_BOOT_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  static setFastBootEnabled(enabled) {
+    try {
+      localStorage.setItem(FAST_BOOT_STORAGE_KEY, enabled ? '1' : '0');
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   init() {
+    if (this.rememberCheckbox) {
+      this.rememberCheckbox.checked = IntroEngine.isFastBootEnabled();
+      this.rememberCheckbox.addEventListener('change', () => {
+        IntroEngine.setFastBootEnabled(this.rememberCheckbox.checked);
+      });
+    }
+
     this.soundBtn?.addEventListener('click', () => {
       try {
         this.onUnlockAudio?.();
@@ -41,7 +68,11 @@ export class IntroEngine {
       }
     });
 
-    this.skipBtn?.addEventListener('click', () => this.destroy());
+    this.skipBtn?.addEventListener('click', () => {
+      if (this.rememberCheckbox?.checked) IntroEngine.setFastBootEnabled(true);
+      this.destroy();
+    });
+
     this.logoBtn?.addEventListener('click', () => this.play({ mode: 'replay' }));
   }
 
@@ -87,25 +118,22 @@ export class IntroEngine {
     const h = window.innerHeight;
     this.canvas.width = Math.floor(w * dpr);
     this.canvas.height = Math.floor(h * dpr);
-    const ctx = this.canvas.getContext('2d');
-    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.canvas.getContext('2d')?.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   render3DFrame(now) {
     if (!this.isRunning || this.isDestroyed) return;
     const elapsed = now - this.startTime;
     const progress = Math.min(1, elapsed / this.durationMs);
-
     const ctx = this.canvas?.getContext('2d');
+
     if (ctx) {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const cx = w / 2;
       const cy = h / 2;
-
       ctx.clearRect(0, 0, w, h);
 
-      // 0.0s - 1.5s: orbit | 1.5s - 3.0s: camera zoom into core | 3.0s - 5.0s: dissolve
       const zoomFactor =
         progress < 0.3
           ? 1
@@ -118,7 +146,6 @@ export class IntroEngine {
       const globeR = Math.min(w, h) * 0.22 * zoomFactor;
       const alpha = progress > 0.7 ? Math.max(0, 1 - (progress - 0.7) / 0.3) : 1;
 
-      // Volumetric radial rays
       const rayGrad = ctx.createRadialGradient(cx, cy, globeR * 0.1, cx, cy, Math.max(w, h) * 0.65);
       rayGrad.addColorStop(0, `rgba(103, 232, 249, ${(0.22 * alpha).toFixed(3)})`);
       rayGrad.addColorStop(0.55, `rgba(14, 116, 144, ${(0.08 * alpha).toFixed(3)})`);
@@ -126,7 +153,6 @@ export class IntroEngine {
       ctx.fillStyle = rayGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Wireframe latitude & longitude rings
       ctx.save();
       ctx.translate(cx, cy);
       ctx.globalAlpha = alpha * 0.68;
@@ -150,14 +176,12 @@ export class IntroEngine {
       }
       ctx.restore();
 
-      // 3D depth-of-field vortex particles
       const fov = 560;
       for (const p of this.particles) {
         p.theta += p.speed;
         const x3 = p.radius * Math.sin(p.phi) * Math.cos(p.theta);
         const y3 = p.radius * Math.cos(p.phi) * Math.cos(tiltX);
         const z3 = p.radius * Math.sin(p.phi) * Math.sin(p.theta);
-
         const scale = fov / (fov + z3 + 320);
         if (scale <= 0) continue;
 
@@ -180,8 +204,8 @@ export class IntroEngine {
   }
 
   play({ mode = 'full' } = {}) {
-    if (this.prefersReducedMotion) {
-      this.destroy();
+    if (this.prefersReducedMotion || (mode === 'full' && IntroEngine.isFastBootEnabled())) {
+      this.schedule(() => this.destroy(), 300);
       return;
     }
 
@@ -194,11 +218,18 @@ export class IntroEngine {
     const t = (ms) => Math.round(ms * scale);
 
     if (!this.overlay) {
-      this.overlay = document.getElementById('intro-overlay');
+      const mount = document.createElement('div');
+      mount.id = 'intro-overlay';
+      mount.className = 'intro-overlay';
+      mount.innerHTML = `<canvas id="intro-3d-canvas" class="intro-3d-canvas"></canvas>`;
+      document.body.prepend(mount);
+      this.overlay = mount;
+      this.canvas = mount.querySelector('#intro-3d-canvas');
     }
-    this.overlay?.classList.remove('is-done');
-    this.overlay?.setAttribute('aria-hidden', 'false');
-    this.overlay?.style.setProperty('--intro-dur', `${this.durationMs}ms`);
+
+    this.overlay.classList.remove('is-done');
+    this.overlay.setAttribute('aria-hidden', 'false');
+    this.overlay.style.setProperty('--intro-dur', `${this.durationMs}ms`);
 
     this.shell?.classList.remove('is-revealing');
     void this.shell?.offsetWidth;
@@ -215,20 +246,14 @@ export class IntroEngine {
       this.logoBtn?.classList.add('is-pulsing');
     }, t(1850));
 
-    this.schedule(() => {
-      this.logoBtn?.classList.remove('is-pulsing');
-    }, t(2950));
-
-    this.schedule(() => {
-      this.overlay?.classList.add('is-done');
-    }, t(3350));
+    this.schedule(() => this.logoBtn?.classList.remove('is-pulsing'), t(2950));
+    this.schedule(() => this.overlay?.classList.add('is-done'), t(3350));
 
     this.schedule(() => {
       this.triggerTipOrb(t(1500));
       this.onWaveDraw?.({ durationMs: t(1500) });
     }, t(3500));
 
-    // Hard failsafe guarantee so the overlay never traps the viewport
     this.failsafeId = setTimeout(() => this.destroy(), t(5250));
   }
 

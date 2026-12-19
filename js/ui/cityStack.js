@@ -1,122 +1,203 @@
 import { store } from '../state.js';
-import { IntroEngine } from '../engines/introEngine.js';
-import {
-  formatTemp,
-  formatTempNumber,
-  formatWind,
-  formatLocalClock,
-  getWeatherIconSVG
-} from '../utils/formatters.js';
-import { getConditionLabel } from '../utils/weatherCopy.js';
+
+function miniIcon(code = 0) {
+  if ([95, 96, 99].includes(code)) return '⛈️';
+  if ([61, 63, 65, 80, 81, 82].includes(code)) return '🌧️';
+  if ([51, 53, 55].includes(code)) return '🌦️';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return '❄️';
+  if ([45, 48].includes(code)) return '🌫️';
+  if ([1, 2, 3].includes(code)) return '⛅';
+  return '☀️';
+}
+
+function localTimeLabel(tz = 'UTC') {
+  try {
+    return new Intl.DateTimeFormat([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: tz
+    }).format(new Date());
+  } catch {
+    return '';
+  }
+}
 
 export class CityStack {
-  constructor({ onSelectSound } = {}) {
+  constructor({ onSelectCity, onRemoveCity, onShareCity, onReorderCities, onOpenModal, onUseMyLocation } = {}) {
+    this.onSelectCity = onSelectCity;
+    this.onRemoveCity = onRemoveCity;
+    this.onShareCity = onShareCity;
+    this.onReorderCities = onReorderCities;
+    this.onOpenModal = onOpenModal;
+    this.onUseMyLocation = onUseMyLocation;
+
     this.featuredEl = document.getElementById('featured-city-card');
     this.listEl = document.getElementById('saved-cities-list');
-    this.onSelectSound = onSelectSound;
-    this.dragFromIdx = null;
-    this.clockInterval = null;
+    this.drawerBackdrop = document.getElementById('locations-drawer-backdrop');
+    this.drawerListEl = document.getElementById('locations-drawer-list');
+    this.toggleDrawerBtn = document.getElementById('btn-toggle-drawer');
+    this.closeDrawerBtn = document.getElementById('btn-close-drawer');
+    this.drawerGpsBtn = document.getElementById('drawer-gps-btn');
+    this.drawerAddBtn = document.getElementById('drawer-add-btn');
+
+    this.draggedCityId = null;
+    this.bindDrawer();
   }
 
-  init() {
-    this.clockInterval = setInterval(() => this.updateClocks(), 30000);
+  bindDrawer() {
+    this.toggleDrawerBtn?.addEventListener('click', () => this.openDrawer());
+    this.closeDrawerBtn?.addEventListener('click', () => this.closeDrawer());
+    this.drawerBackdrop?.addEventListener('click', (e) => {
+      if (e.target === this.drawerBackdrop) this.closeDrawer();
+    });
+    this.drawerGpsBtn?.addEventListener('click', () => {
+      this.closeDrawer();
+      this.onUseMyLocation?.();
+    });
+    this.drawerAddBtn?.addEventListener('click', () => {
+      this.closeDrawer();
+      this.onOpenModal?.('addCity');
+    });
+  }
+
+  openDrawer() {
+    if (this.drawerBackdrop) this.drawerBackdrop.hidden = false;
+  }
+
+  closeDrawer() {
+    if (this.drawerBackdrop) this.drawerBackdrop.hidden = true;
   }
 
   render(state = store.state) {
-    const cities = state.location.savedCities;
-    const activeCity = store.getActiveCity();
-    const units = state.preferences.units;
+    const cities = state.cities || [];
+    if (!cities.length) return;
 
-    // 1. Render Top Featured Card (Active City)
-    if (this.featuredEl && activeCity) {
-      const data = state.liveData[activeCity.id];
-      const current = data?.current;
-      const tempNum = current ? formatTempNumber(current.temp, units.temp) : '--';
-      const clock = formatLocalClock(activeCity.timezone);
+    const unit = state.preferences?.units || 'C';
+    const featured = cities[0];
+    const rest = cities.slice(1);
 
+    if (this.featuredEl) {
+      const fData = state.liveData[featured.id]?.current;
+      const isActive = featured.id === state.activeCityId;
+      const timeStr = localTimeLabel(featured.timezone);
+
+      this.featuredEl.className = `glass-card featured-card ${isActive ? 'is-active' : ''}`;
+      this.featuredEl.dataset.cityId = featured.id;
       this.featuredEl.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-          <div style="display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
-            <span>${activeCity.name}</span>
+        <div class="featured-top">
+          <div>
+            <div class="city-name">${featured.name}</div>
+            <div class="city-sub">${featured.country || ''}${timeStr ? ` • ${timeStr}` : ''}</div>
           </div>
-          <span class="city-clock" data-tz="${activeCity.timezone}" style="font-size:11px;color:var(--text-muted);">${clock}</span>
+          <div class="featured-temp">${fData ? `${Math.round(fData.temperature)}°${unit}` : '--°'}</div>
         </div>
-        <div style="font-family:var(--font-display);font-size:56px;font-weight:500;line-height:1.05;margin-bottom:14px;">
-          <span id="featured-temp-num">${tempNum}</span>°${units.temp}
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
-          <span>${current ? formatWind(current.windSpeed, units.wind) : '--'}</span>
-          <span>${current ? `${current.humidity}%` : '--'}</span>
-          <span>${current ? `${current.visibilityKm} km` : '--'}</span>
+        <div class="featured-bottom">
+          <div>
+            <div class="condition-row">
+              <span>${miniIcon(fData?.weatherCode)}</span>
+              <span>${fData?.condition || 'Loading...'}</span>
+            </div>
+            <div class="range-row">
+              H ${fData ? Math.round(fData.tempMax) : '--'}° · L ${fData ? Math.round(fData.tempMin) : '--'}°
+            </div>
+          </div>
+          <div class="metrics-col">
+            <div>Humidity ${fData ? Math.round(fData.humidity) : '--'}%</div>
+            <div>Wind ${fData ? Math.round(fData.windSpeed) : '--'} ${unit === 'F' ? 'mph' : 'km/h'}</div>
+            <button type="button" class="glass-pill chip-btn" data-action="share" style="margin-top:6px;padding:4px 10px;font-size:11px;">
+              Share Card
+            </button>
+          </div>
         </div>
       `;
 
-      if (current) {
-        IntroEngine.animateOdometer(
-          this.featuredEl.querySelector('#featured-temp-num'),
-          tempNum,
-          { duration: 650, decimals: 0 }
-        );
-      }
+      this.featuredEl.onclick = (e) => {
+        if (e.target.closest('[data-action="share"]')) {
+          e.stopPropagation();
+          this.onShareCity?.(featured.id);
+          return;
+        }
+        this.onSelectCity?.(featured.id);
+      };
     }
 
-    // 2. Render 3 Saved City Cards Below (Drag-and-Drop enabled)
     if (this.listEl) {
-      const others = cities.filter((c) => c.id !== activeCity?.id).slice(0, 3);
-      this.listEl.innerHTML = others
+      this.listEl.innerHTML = rest
         .map((city) => {
-          const data = state.liveData[city.id];
-          const current = data?.current;
-          const idx = cities.findIndex((c) => c.id === city.id);
+          const cData = state.liveData[city.id]?.current;
+          const isActive = city.id === state.activeCityId;
+          const timeStr = localTimeLabel(city.timezone);
           return `
-            <div class="glass-card city-mini-card" draggable="true" data-city-id="${city.id}" data-city-idx="${idx}">
-              <div>
-                <div style="font-size:11px;color:var(--text-muted);display:flex;gap:8px;align-items:center;">
-                  <span>${city.country}</span>
-                  <span class="city-clock" data-tz="${city.timezone}">${formatLocalClock(city.timezone)}</span>
+            <div class="glass-card city-tile ${isActive ? 'is-active' : ''}" draggable="true" data-city-id="${city.id}">
+              <div class="city-tile-left">
+                <span style="font-size:20px" aria-hidden="true">${miniIcon(cData?.weatherCode)}</span>
+                <div class="city-tile-meta">
+                  <div class="city-tile-name">${city.name}</div>
+                  <div class="city-tile-sub">${cData?.condition || 'Forecast'}${timeStr ? ` • ${timeStr}` : ''}</div>
                 </div>
-                <div style="font-size:15px;font-weight:600;margin:2px 0;">${city.name}</div>
-                <div style="font-size:11.5px;color:var(--text-secondary);">${current ? getConditionLabel(current.code) : 'Loading...'}</div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;font-size:22px;font-weight:500;">
-                <span>${current ? formatTemp(current.temp, units.temp) : '--°'}</span>
-                ${current ? getWeatherIconSVG(current.code, current.isDay) : ''}
+              <div class="city-tile-right">
+                <span class="city-tile-temp">${cData ? `${Math.round(cData.temperature)}°` : '--°'}</span>
+                <button type="button" class="remove-city-btn" data-remove="${city.id}" title="Remove city">×</button>
               </div>
             </div>
           `;
         })
         .join('');
 
-      this.listEl.querySelectorAll('.city-mini-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          this.onSelectSound?.();
-          store.setActiveCity(card.dataset.cityId);
-        });
-
-        // Drag-and-drop reordering
-        card.addEventListener('dragstart', (e) => {
-          this.dragFromIdx = Number(card.dataset.cityIdx);
-          e.dataTransfer.effectAllowed = 'move';
-        });
-
-        card.addEventListener('dragover', (e) => e.preventDefault());
-
-        card.addEventListener('drop', (e) => {
-          e.preventDefault();
-          const toIdx = Number(card.dataset.cityIdx);
-          if (this.dragFromIdx !== null && this.dragFromIdx !== toIdx) {
-            store.reorderCities(this.dragFromIdx, toIdx);
+      this.listEl.querySelectorAll('.city-tile').forEach((tile) => {
+        const id = tile.dataset.cityId;
+        tile.onclick = (e) => {
+          if (e.target.closest('[data-remove]')) {
+            e.stopPropagation();
+            this.onRemoveCity?.(id);
+            return;
           }
-          this.dragFromIdx = null;
-        });
+          this.onSelectCity?.(id);
+        };
+
+        tile.ondragstart = () => {
+          this.draggedCityId = id;
+        };
+        tile.ondragover = (e) => e.preventDefault();
+        tile.ondrop = () => {
+          if (this.draggedCityId && this.draggedCityId !== id) {
+            this.onReorderCities?.(this.draggedCityId, id);
+          }
+          this.draggedCityId = null;
+        };
       });
     }
-  }
 
-  updateClocks() {
-    document.querySelectorAll('.city-clock').forEach((el) => {
-      el.textContent = formatLocalClock(el.dataset.tz);
-    });
+    if (this.drawerListEl) {
+      this.drawerListEl.innerHTML = cities
+        .map((city) => {
+          const cData = state.liveData[city.id]?.current;
+          const isActive = city.id === state.activeCityId;
+          const timeStr = localTimeLabel(city.timezone);
+          return `
+            <div class="glass-card city-tile ${isActive ? 'is-active' : ''}" data-drawer-city="${city.id}">
+              <div class="city-tile-left">
+                <span style="font-size:20px">${miniIcon(cData?.weatherCode)}</span>
+                <div class="city-tile-meta">
+                  <div class="city-tile-name">${city.name}</div>
+                  <div class="city-tile-sub">${city.country || ''}${timeStr ? ` • ${timeStr}` : ''}</div>
+                </div>
+              </div>
+              <div class="city-tile-right">
+                <span class="city-tile-temp">${cData ? `${Math.round(cData.temperature)}°${unit}` : '--°'}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      this.drawerListEl.querySelectorAll('[data-drawer-city]').forEach((row) => {
+        row.onclick = () => {
+          this.onSelectCity?.(row.dataset.drawerCity);
+          this.closeDrawer();
+        };
+      });
+    }
   }
 }

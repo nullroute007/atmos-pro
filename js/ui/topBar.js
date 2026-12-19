@@ -24,14 +24,20 @@ export class TopBar {
     onOpenModal,
     onVoiceBriefing,
     onNextBackdrop,
-    onToggleMusic
+    onToggleMusic,
+    onUseMyLocation,
+    onInstallApp
   } = {}) {
     this.onSelectSound = onSelectSound;
     this.onOpenModal = onOpenModal;
     this.onVoiceBriefing = onVoiceBriefing;
     this.onNextBackdrop = onNextBackdrop;
     this.onToggleMusic = onToggleMusic;
+    this.onUseMyLocation = onUseMyLocation;
+    this.onInstallApp = onInstallApp;
 
+    this.gpsBtn = document.getElementById('btn-gps-location');
+    this.installBtn = document.getElementById('btn-install-app');
     this.nextBgBtn = document.getElementById('btn-next-bg');
     this.addCityBtn = document.getElementById('btn-add-city');
     this.searchBtn = document.getElementById('btn-search');
@@ -40,6 +46,13 @@ export class TopBar {
     this.voiceBtn = document.getElementById('btn-voice');
     this.musicBtn = null;
     this.profileBtn = document.getElementById('top-avatar-btn') || document.getElementById('btn-profile');
+
+    this.bannerEl = document.getElementById('severe-alert-banner');
+    this.bannerTextEl = document.getElementById('severe-alert-text');
+    this.bannerDetailsBtn = document.getElementById('severe-alert-details');
+    this.bannerDismissBtn = document.getElementById('severe-alert-dismiss');
+
+    this.dismissedAlertKey = null;
     this.toastTimer = null;
   }
 
@@ -57,6 +70,16 @@ export class TopBar {
     } else {
       this.musicBtn = document.getElementById('btn-music');
     }
+
+    this.gpsBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onUseMyLocation?.();
+    });
+
+    this.installBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onInstallApp?.();
+    });
 
     this.musicBtn?.addEventListener('click', () => {
       this.onToggleMusic?.();
@@ -95,7 +118,29 @@ export class TopBar {
       this.onOpenModal?.('profile');
     });
 
+    this.bannerDetailsBtn?.addEventListener('click', () => {
+      this.onSelectSound?.();
+      this.onOpenModal?.('alerts');
+    });
+
+    this.bannerDismissBtn?.addEventListener('click', () => {
+      const text = this.bannerTextEl?.textContent || '';
+      this.dismissedAlertKey = text;
+      if (this.bannerEl) this.bannerEl.hidden = true;
+    });
+
     this.render(store.state);
+  }
+
+  setInstallAvailable(canInstall) {
+    if (this.installBtn) this.installBtn.hidden = !canInstall;
+  }
+
+  setGpsLoading(loading) {
+    if (!this.gpsBtn) return;
+    this.gpsBtn.disabled = Boolean(loading);
+    const label = this.gpsBtn.querySelector('span:last-child');
+    if (label) label.textContent = loading ? 'Locating...' : 'My Location';
   }
 
   showToast(message) {
@@ -131,7 +176,7 @@ export class TopBar {
     this.toastTimer = setTimeout(() => {
       toast.style.opacity = '0';
       toast.style.transform = 'translate(-50%, -10px)';
-    }, 2200);
+    }, 2600);
   }
 
   setVoiceSpeaking(isSpeaking) {
@@ -163,13 +208,25 @@ export class TopBar {
     img.src = avatarSrc;
   }
 
-  render(state = store.state) {
+  render(state = store.state, computedAlerts = null) {
     const city = store.getActiveCity();
-    const alertCount = state.liveData[city?.id]?.alerts?.length || 0;
+    const alerts = computedAlerts ?? state.liveData[city?.id]?.alerts ?? [];
+    const alertCount = alerts.length;
 
     if (this.alertsBadge) {
       this.alertsBadge.hidden = alertCount === 0;
       this.alertsBadge.textContent = String(alertCount);
+    }
+
+    if (this.bannerEl && this.bannerTextEl) {
+      const topAlert = alerts[0];
+      const msg = topAlert ? `${topAlert.title} — ${topAlert.detail}` : '';
+      if (topAlert && msg !== this.dismissedAlertKey) {
+        this.bannerTextEl.textContent = msg;
+        this.bannerEl.hidden = false;
+      } else {
+        this.bannerEl.hidden = true;
+      }
     }
 
     this.renderAvatar(state.profile?.avatar);

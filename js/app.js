@@ -1,187 +1,243 @@
-import { KEYBOARD_SHORTCUTS } from './config.js';
 import { store } from './state.js';
-import { fetchWeatherForecast } from './api/openMeteo.js';
-import { fetchAirQuality } from './api/airQuality.js';
-import { IntroEngine } from './engines/introEngine.js';
 import { AudioEngine } from './engines/audioEngine.js';
 import { VoiceEngine } from './engines/voiceEngine.js';
 import { BackgroundEngine } from './engines/backgroundEngine.js';
+import { IntroEngine } from './engines/introEngine.js';
+import { ParticleEngine } from './engines/particleEngine.js';
+import { ExportEngine } from './engines/exportEngine.js';
+import { evaluateSevereAlerts } from './utils/lifestyleAdvisor.js';
+import { TopBar } from './ui/topBar.js';
+import { SidebarNav } from './ui/sidebarNav.js';
 import { HeroView } from './ui/heroView.js';
 import { WaveGraph } from './ui/waveGraph.js';
 import { CityStack } from './ui/cityStack.js';
-import { SidebarNav } from './ui/sidebarNav.js';
-import { TopBar } from './ui/topBar.js';
 import { RadarTab } from './ui/radarTab.js';
 import { AqiLabTab } from './ui/aqiLabTab.js';
 import { ExtendedTab } from './ui/extendedTab.js';
 import { SettingsTab } from './ui/settingsTab.js';
-import { ModalsManager } from './ui/modals.js';
+import { Modals } from './ui/modals.js';
 
-const audioEngine = new AudioEngine();
-const voiceEngine = new VoiceEngine();
-const bgEngine = new BackgroundEngine();
+class AtmosApp {
+  constructor() {
+    this.deferredInstallPrompt = null;
+    this.audio = new AudioEngine();
+    this.voice = new VoiceEngine();
+    this.background = new BackgroundEngine();
+    this.particles = new ParticleEngine('weather-particles-canvas');
 
-const uiClick = () => audioEngine.playUiClick();
+    this.topBar = new TopBar({
+      onSelectSound: () => this.audio.playClick(),
+      onOpenModal: (type) => this.modals.open(type),
+      onVoiceBriefing: () => this.triggerVoiceBriefing(),
+      onNextBackdrop: () => this.background.nextBackdrop(),
+      onToggleMusic: () => this.toggleMusic(),
+      onUseMyLocation: () => this.detectAndPinCurrentLocation(),
+      onInstallApp: () => this.promptPwaInstall()
+    });
 
-const heroView = new HeroView();
-const waveGraph = new WaveGraph({ onSelectSound: uiClick });
-const cityStack = new CityStack({ onSelectSound: uiClick });
-const radarTab = new RadarTab({ onSelectSound: uiClick });
-const aqiLabTab = new AqiLabTab();
-const extendedTab = new ExtendedTab();
+    this.sidebarNav = new SidebarNav({
+      onSelectSound: () => this.audio.playClick(),
+      onTabChange: (tab) => this.handleTabChange(tab)
+    });
 
-const modals = new ModalsManager({
-  onSelectSound: uiClick,
-  onCityAdded: (city) => hydrateCity(city)
-});
+    this.heroView = new HeroView();
+    this.waveGraph = new WaveGraph();
+    this.cityStack = new CityStack({
+      onSelectCity: (id) => this.selectCity(id),
+      onRemoveCity: (id) => this.removeCity(id),
+      onShareCity: (id) => this.shareCitySnapshot(id),
+      onReorderCities: (fromId, toId) => this.reorderCities(fromId, toId),
+      onOpenModal: (type) => this.modals.open(type),
+      onUseMyLocation: () => this.detectAndPinCurrentLocation()
+    });
 
-const settingsTab = new SettingsTab({
-  audioEngine,
-  onSelectSound: uiClick,
-  onShareOpen: () => modals.open('share'),
-  onCompareOpen: () => modals.open('compare')
-});
+    this.radarTab = new RadarTab();
+    this.aqiLabTab = new AqiLabTab();
+    this.extendedTab = new ExtendedTab();
+    this.settingsTab = new SettingsTab({
+      onReplayIntro: () => this.intro.play({ mode: 'replay' }),
+      onToggleParticles: (enabled) => this.particles.setEnabled(enabled)
+    });
+    this.modals = new Modals({
+      onUseMyLocation: () => this.detectAndPinCurrentLocation()
+    });
 
-const sidebarNav = new SidebarNav({
-  onSelectSound: uiClick,
-  onTabChange: (tabName) => {
-    if (tabName === 'radar') radarTab.ensureMap().then(() => radarTab.syncActiveCity());
-    else if (tabName === 'aqi') aqiLabTab.render(store.state);
-    else if (tabName === 'extended') extendedTab.render(store.state);
-    else if (tabName === 'settings') settingsTab.render(store.state);
-  }
-});
-
-const topBar = new TopBar({
-  onSelectSound: uiClick,
-  onOpenModal: (type) => modals.open(type),
-  onNextBackdrop: () => {
-    const city = store.getActiveCity();
-    const current = store.state.liveData[city?.id]?.current;
-    return bgEngine.nextBackdrop(current?.code ?? 95, current?.isDay ?? true);
-  },
-  onToggleMusic: () => {
-    audioEngine.unlock();
-    const currentAudio = store.state.preferences.audio;
-    const nextAudio = { ...currentAudio, musicOn: !(currentAudio.musicOn ?? true) };
-    store.updatePreferences({ audio: nextAudio });
-    audioEngine.setMixer(nextAudio);
-  },
-  onVoiceBriefing: () => {
-    audioEngine.unlock();
-    const city = store.getActiveCity();
-    const data = store.state.liveData[city?.id];
-    voiceEngine.speakBriefing(city, data, store.state.preferences, {
-      onStateChange: (speaking) => topBar.setVoiceSpeaking(speaking)
+    this.intro = new IntroEngine({
+      onUnlockAudio: () => this.audio.unlock(),
+      onThunderCue: () => this.audio.playThunder(),
+      onWaveDraw: ({ durationMs }) => this.waveGraph.animateDraw(durationMs),
+      onComplete: () => this.onIntroComplete()
     });
   }
-});
 
-const introEngine = new IntroEngine({
-  onUnlockAudio: () => audioEngine.unlock(),
-  onThunderCue: () => audioEngine.playThunderRumble(),
-  onWaveDraw: ({ durationMs }) => waveGraph.render(store.state, { animateDraw: true, durationMs })
-});
+  bindPwaInstall() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredInstallPrompt = e;
+      this.topBar.setInstallAvailable(true);
+    });
 
-async function hydrateCity(city) {
-  try {
-    const [weather, airQuality] = await Promise.all([
-      fetchWeatherForecast(city.lat, city.lon, city.timezone),
-      fetchAirQuality(city.lat, city.lon).catch(() => null)
-    ]);
-    store.setCityData(city.id, { ...weather, airQuality });
-  } catch (err) {
-    console.warn(`ATMOS PRO: Failed to load weather for ${city.name}`, err);
+    window.addEventListener('appinstalled', () => {
+      this.deferredInstallPrompt = null;
+      this.topBar.setInstallAvailable(false);
+      this.topBar.showToast('ATMOS PRO installed');
+    });
   }
-}
 
-function syncActiveAtmosphere() {
-  const city = store.getActiveCity();
-  const current = store.state.liveData[city?.id]?.current;
-  if (!current) return;
-  bgEngine.apply(current.code, current.isDay);
-  audioEngine.updateSoundscape(current);
-}
+  async promptPwaInstall() {
+    if (!this.deferredInstallPrompt) return;
+    this.deferredInstallPrompt.prompt();
+    await this.deferredInstallPrompt.userChoice.catch(() => null);
+    this.deferredInstallPrompt = null;
+    this.topBar.setInstallAvailable(false);
+  }
 
-function bindKeyboardShortcuts() {
-  document.addEventListener('keydown', (e) => {
-    const tag = e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-      if (e.key === 'Escape') modals.close();
+  async detectAndPinCurrentLocation() {
+    if (!navigator.geolocation) {
+      this.topBar.showToast('Geolocation not supported on this device');
       return;
     }
 
-    const action = KEYBOARD_SHORTCUTS[e.key] || KEYBOARD_SHORTCUTS[e.key.toLowerCase()];
-    if (!action) return;
+    this.topBar.setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        let name = 'Current Location';
+        let country = 'GPS';
+        let timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
-    if (action === 'search') {
-      e.preventDefault();
-      modals.open('search');
-    } else if (action === 'radar') {
-      sidebarNav.switchTab('radar');
-    } else if (action === 'voice') {
-      audioEngine.unlock();
-      const city = store.getActiveCity();
-      voiceEngine.speakBriefing(city, store.state.liveData[city?.id], store.state.preferences, {
-        onStateChange: (speaking) => topBar.setVoiceSpeaking(speaking)
-      });
-    } else if (action === 'fullscreen') {
-      sidebarNav.toggleFullscreen();
-    } else if (action === 'prevDay') {
-      store.setSelectedDay(store.state.location.selectedDayIndex - 1);
-    } else if (action === 'nextDay') {
-      store.setSelectedDay(store.state.location.selectedDayIndex + 1);
-    } else if (action === 'closeModal') {
-      modals.close();
-    }
-  });
-}
+        try {
+          const res = await fetch(
+            `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${latitude}&longitude=${longitude}&count=1`
+          );
+          if (res.ok) {
+            const json = await res.json();
+            const hit = json?.results?.[0];
+            if (hit) {
+              name = hit.name || name;
+              country = hit.country_code || hit.country || country;
+              timezone = hit.timezone || timezone;
+            }
+          }
+        } catch {
+          // Keep fallback GPS label
+        }
 
-function bootstrap() {
-  // Hard 5.2s failsafe guarantee so the intro can never trap the viewport
-  const failsafeTimer = setTimeout(() => introEngine.destroy(), 5200);
+        const gpsCity = {
+          id: 'gps-current',
+          name,
+          country,
+          lat: latitude,
+          lon: longitude,
+          timezone
+        };
 
-  try {
-    audioEngine.setMixer(store.state.preferences.audio);
-    settingsTab.applyGlassVars(store.state.preferences.glass);
-    bgEngine.init();
-    bgEngine.apply(95, true);
+        store.upsertCityToFront?.(gpsCity) ?? store.setActiveCity(gpsCity.id);
+        this.topBar.setGpsLoading(false);
+        this.topBar.showToast(`Pinned: ${name}`);
+        await store.refreshAllWeather?.();
+        this.renderAll();
+      },
+      () => {
+        this.topBar.setGpsLoading(false);
+        this.topBar.showToast('Location permission denied — using saved cities');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
 
-    introEngine.init();
-    sidebarNav.init();
-    topBar.init();
-    cityStack.init();
-    radarTab.init();
-    modals.init();
-    bindKeyboardShortcuts();
+  async shareCitySnapshot(cityId) {
+    const city = store.state.cities.find((c) => c.id === cityId) || store.getActiveCity();
+    const data = store.state.liveData[city?.id] || {};
+    const status = await ExportEngine.shareOrDownloadSnapshot({
+      city,
+      current: data.current,
+      aqi: data.aqi,
+      unit: store.state.preferences?.units || 'C'
+    });
+    this.topBar.showToast(status === 'shared' ? 'Snapshot shared' : 'Snapshot PNG downloaded');
+  }
 
-    heroView.render(store.state);
-    waveGraph.render(store.state);
-    cityStack.render(store.state);
+  selectCity(cityId) {
+    store.setActiveCity(cityId);
+    this.renderAll();
+  }
 
-    store.subscribe((state, topic) => {
-      heroView.render(state);
-      waveGraph.render(state, { animateDraw: topic === 'city' });
-      cityStack.render(state);
-      sidebarNav.renderProfile(state);
-      topBar.render(state);
+  removeCity(cityId) {
+    store.removeCity?.(cityId);
+    this.renderAll();
+  }
 
-      if (topic === 'city' || topic === 'weatherData') {
-        syncActiveAtmosphere();
-        if (state.ui.activeTab === 'radar') radarTab.syncActiveCity();
-      }
-      if (state.ui.activeTab === 'aqi') aqiLabTab.render(state);
-      if (state.ui.activeTab === 'extended') extendedTab.render(state);
-      if (state.ui.activeTab === 'settings') settingsTab.render(state);
+  reorderCities(fromId, toId) {
+    store.reorderCities?.(fromId, toId);
+    this.renderAll();
+  }
+
+  toggleMusic() {
+    const audio = store.state.preferences?.audio || {};
+    const next = !(audio.masterOn && (audio.musicOn ?? true));
+    store.updateAudioPrefs?.({ masterOn: true, musicOn: next });
+    this.audio.setMusicEnabled(next);
+    this.topBar.render(store.state);
+  }
+
+  triggerVoiceBriefing() {
+    const city = store.getActiveCity();
+    const data = store.state.liveData[city?.id];
+    const lang = store.state.preferences?.audio?.voiceLang || 'en-US';
+    this.voice.speakBriefing({ city, data, lang });
+  }
+
+  handleTabChange(tab) {
+    if (tab === 'radar') this.radarTab.mountOrRefresh?.();
+  }
+
+  onIntroComplete() {
+    this.renderAll();
+  }
+
+  renderAll() {
+    const state = store.state;
+    const city = store.getActiveCity();
+    const data = state.liveData[city?.id] || {};
+    const alerts = evaluateSevereAlerts({ city, data });
+
+    this.background.applyWeatherTheme(data.current?.weatherCode ?? 95);
+    this.particles.updateWeather({
+      code: data.current?.weatherCode ?? 0,
+      isDay: data.current?.isDay ?? true,
+      humidity: data.current?.humidity ?? 60,
+      temp: data.current?.temperature ?? 20,
+      unit: state.preferences?.units || 'C'
     });
 
-    introEngine.play({ mode: 'full' });
-    store.state.location.savedCities.forEach((city) => hydrateCity(city));
-  } catch (err) {
-    console.error('ATMOS PRO: Bootstrap error, revealing dashboard.', err);
-    clearTimeout(failsafeTimer);
-    introEngine.destroy();
+    this.topBar.render(state, alerts);
+    this.heroView.render(state);
+    this.waveGraph.render(state);
+    this.cityStack.render(state);
+    this.aqiLabTab.render(state);
+    this.extendedTab.render(state);
+    this.settingsTab.render(state);
+  }
+
+  async init() {
+    this.bindPwaInstall();
+    this.topBar.init();
+    this.sidebarNav.init();
+    this.modals.init();
+    this.background.init();
+    this.particles.init();
+    this.intro.init();
+
+    this.renderAll();
+    this.intro.play({ mode: 'full' });
+
+    if (typeof store.refreshAllWeather === 'function') {
+      await store.refreshAllWeather();
+      this.renderAll();
+    }
   }
 }
 
-document.addEventListener('DOMContentLoaded', bootstrap);
+const app = new AtmosApp();
+app.init();
