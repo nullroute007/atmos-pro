@@ -5,17 +5,17 @@
 
   **A 60fps frosted-glass atmospheric web application featuring a 3D Canvas particle intro, procedural Web Audio soundscapes, neural voice weather briefings, live precipitation radar, and 50+ meteorological tools.**
 
-  [![Live Demo](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](https://nullroute007.github.io/atmos-pro/)
+  [![Live Demo](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](https://atmosweatherweb.vercel.app)
   [![License: MIT](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](LICENSE)
   [![Zero Dependencies](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](#system-architecture)
-  [![PWA Ready](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](https://nullroute007.github.io/atmos-pro/)
+  [![PWA Ready](https://img.shields.io/badge/ATMOS-PRO-06b6d4)](https://atmosweatherweb.vercel.app)
 </div>
 
 ---
 
 ## Live Preview & Interactive Showcase
 
-- **Live Web App:** [Launch ATMOS PRO Dashboard](https://nullroute007.github.io/atmos-pro/)
+- **Live Web App:** [Launch ATMOS PRO Dashboard](https://atmosweatherweb.vercel.app)
 - **Zero API Key Setup:** Runs out-of-the-box using Open-Meteo, Air Quality, Geocoding, and RainViewer public endpoints.
 
 ---
@@ -70,3 +70,4 @@ Open http://localhost:8080 in any modern browser.
 
 ## License
 Distributed under the **MIT License**. Created by [@nullroute007](https://github.com/nullroute007/atmos-pro).
+
