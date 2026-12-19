@@ -1,0 +1,10 @@
+/* TEAM */
+Creator & Developer: Ahmed Sidhu
+Location:  Punjab, Pakistan
+Site: https://atmosweatherweb.vercel.app
+
+/* SITE */
+Last update: 2026-12-19
+Standards: HTML5, CSS3 Glassmorphism, ES Modules, PWA Manifest, RFC 9116
+Stack: Vanilla JS, HTML5 Canvas 3D, Web Audio API, Web Speech API, Leaflet, Open-Meteo
+Hosting: Vercel

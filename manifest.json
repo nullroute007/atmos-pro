@@ -1,0 +1,26 @@
+{
+  "name": "ATMOS PRO — Weather & Air Quality Dashboard",
+  "short_name": "ATMOS PRO",
+  "description": "Glassmorphism weather forecast, interactive radar, air quality lab, and ambient audio soundscape dashboard.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d161b",
+  "theme_color": "#0d161b",
+  "categories": ["weather", "utilities"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d161b'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2322d3ee' stroke-width='2.5'/%3E%3Cpath d='M22 41h21a7 7 0 0 0 .8-13.95A9.5 9.5 0 0 0 25.4 24.5 6.2 6.2 0 0 0 22 41z' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/brand-globe.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://atmosweatherweb.vercel.app/sitemap.xml

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404 — ATMOS PRO</title>
+  <meta name="theme-color" content="#0d161b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #f8fafc;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(14, 116, 144, 0.24), transparent 50%),
+        #0d161b;
+    }
+    .glass-card {
+      width: min(520px, 100%);
+      padding: 40px 32px;
+      text-align: center;
+      border-radius: 28px;
+      background: rgba(15, 26, 33, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .code {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff, #67e8f9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    h1 {
+      margin-top: 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    p {
+      margin-top: 12px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: rgba(226, 232, 240, 0.78);
+    }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 28px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      color: #061218;
+      background: linear-gradient(135deg, #67e8f9, #22d3ee);
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 38px rgba(103, 232, 249, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <main class="glass-card">
+    <div class="code">404</div>
+    <h1>Coordinates Outside the Radar</h1>
+    <p>
+      The forecast sector or route you requested isn't available on this server.
+      Return to the main dashboard to check live conditions and radar layers.
+    </p>
+    <a class="cta-btn" href="https://atmosweatherweb.vercel.app/">
+      Return to ATMOS PRO Dashboard
+    </a>
+  </main>
+</body>
+</html>
